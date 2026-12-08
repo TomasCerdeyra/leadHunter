@@ -1,0 +1,1787 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LeadHunter</title>
+<style>
+  :root {
+    --fondo: #0f1115; --panel: #171a21; --panel2: #1e222b; --borde: #2a2f3a;
+    --texto: #e6e8ec; --tenue: #8b93a3; --acento: #4ade80; --alerta: #fbbf24;
+    --peligro: #f87171; --link: #60a5fa;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --fondo: #f6f7f9; --panel: #fff; --panel2: #f0f2f5; --borde: #dfe3ea;
+      --texto: #16181d; --tenue: #626b7c; --acento: #16a34a; --alerta: #b45309;
+      --peligro: #dc2626; --link: #2563eb;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--fondo); color: var(--texto);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+  header {
+    padding: 14px 24px 0; border-bottom: 1px solid var(--borde); background: var(--panel);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .titulo { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  h1 { font-size: 18px; margin: 0; letter-spacing: -0.01em; }
+  h2 { font-size: 13px; margin: 0 0 12px; color: var(--tenue);
+       text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+  h3 { font-size: 15px; margin: 0 0 4px; }
+  main { padding: 24px; max-width: 1400px; margin: 0 auto; }
+  .grilla { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+  .caja { background: var(--panel); border: 1px solid var(--borde); border-radius: 12px; padding: 18px; }
+  .caja.ancha { grid-column: 1 / -1; }
+
+  /* La navegación dice el nombre y, abajo, qué se puede hacer ahí. Un menú de
+     seis palabras sueltas obliga a entrar a cada una para descubrirlo. */
+  nav { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 12px; }
+  nav a {
+    display: block; padding: 8px 14px 9px; border-radius: 9px 9px 0 0; text-decoration: none;
+    color: var(--tenue); border: 1px solid transparent; border-bottom: none; line-height: 1.25;
+  }
+  nav a:hover { background: var(--panel2); color: var(--texto); }
+  nav a.actual { background: var(--fondo); color: var(--texto); border-color: var(--borde); }
+  nav a b { display: block; font-size: 14px; font-weight: 600; }
+  nav a span { display: block; font-size: 11.5px; color: var(--tenue); }
+
+  .pagina { display: none; }
+  .pagina.activa { display: block; }
+
+  .interruptor { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+  button {
+    font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--borde); background: var(--panel2); color: var(--texto);
+  }
+  button:hover { border-color: var(--tenue); }
+  button.primario { background: var(--acento); color: #04120a; border-color: transparent; font-weight: 600; }
+  button.apagar { background: var(--peligro); color: #fff; border-color: transparent; font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+  button.mini { padding: 4px 9px; font-size: 12px; }
+
+  .pastilla { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px;
+              border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .on  { background: color-mix(in srgb, var(--acento) 18%, transparent); color: var(--acento); }
+  .off { background: color-mix(in srgb, var(--peligro) 18%, transparent); color: var(--peligro); }
+  .neutro { background: var(--panel2); color: var(--tenue); }
+
+  .cifras { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+  .cifra { background: var(--panel2); border-radius: 10px; padding: 12px 14px; }
+  .cifra b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .cifra span { font-size: 12px; color: var(--tenue); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
+       color: var(--tenue); padding: 6px 10px 6px 0; font-weight: 600; }
+  td { padding: 7px 10px 7px 0; border-top: 1px solid var(--borde); vertical-align: top; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .desplaza { overflow-x: auto; }
+
+  .barra { height: 6px; background: var(--panel2); border-radius: 999px; overflow: hidden; margin-top: 8px; }
+  .barra i { display: block; height: 100%; background: var(--acento); }
+  .tenue { color: var(--tenue); }
+  .chico { font-size: 12px; }
+  input, select {
+    font: inherit; font-size: 14px; padding: 7px 10px; border-radius: 8px;
+    border: 1px solid var(--borde); background: var(--panel2); color: var(--texto);
+  }
+  .fila { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  #aviso { padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; display: none; font-size: 14px; }
+
+  /* UN cartel para la base caída, arriba de todo y fuera de las páginas: el
+     problema es del panel entero, no de una tarjeta. Repetirlo en cada tarjeta
+     era la otra forma de no decir nada. */
+  #cartelBase {
+    display: none; margin-bottom: 18px; padding: 16px 18px; border-radius: 12px;
+    border: 1px solid var(--peligro);
+    background: color-mix(in srgb, var(--peligro) 12%, transparent);
+  }
+  #cartelBase h3 { font-size: 18px; color: var(--peligro); margin: 0 0 6px; }
+  #cartelBase ol { margin: 10px 0 0; padding-left: 20px; }
+  #cartelBase li { margin-bottom: 6px; font-size: 13.5px; }
+  #cartelBase code { font-size: 12px; word-break: break-all; }
+
+  .campo { margin-bottom: 14px; }
+  .campo label { display: block; font-size: 13px; margin-bottom: 5px; font-weight: 600; }
+  .campo .ayuda { font-size: 12px; color: var(--tenue); margin-top: 4px; }
+  .campo input:not([type=checkbox]), .campo textarea { width: 100%; }
+  textarea {
+    font: inherit; font-size: 14px; padding: 7px 10px; border-radius: 8px; min-height: 70px;
+    border: 1px solid var(--borde); background: var(--panel2); color: var(--texto); resize: vertical;
+  }
+  .dosColumnas { display: grid; gap: 12px; grid-template-columns: 2fr 1fr; }
+  @media (max-width: 480px) { .dosColumnas { grid-template-columns: 1fr; } }
+
+  .filtros { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .filtros select, .filtros input { max-width: 100%; }
+  tr.lead { cursor: pointer; }
+  tr.lead:hover td { background: var(--panel2); }
+  tr.detalle > td { padding: 0 0 14px; }
+  .ficha { background: var(--panel2); border-radius: 10px; padding: 14px; }
+  .ficha a { color: var(--link); }
+
+  /* Un estado vacío que dice sólo "no hay nada" es una pared. Los dos renglones
+     son a propósito: qué falta y qué hacer para que deje de faltar. */
+  .vacio { padding: 22px 4px; text-align: center; color: var(--texto); font-size: 14px; }
+  .vacio b { display: block; margin-bottom: 3px; }
+  .vacio div { color: var(--tenue); font-size: 12.5px; max-width: 52ch; margin: 0 auto; }
+
+  .accesos { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .accesos a {
+    display: block; padding: 14px; border-radius: 10px; text-decoration: none;
+    background: var(--panel2); color: var(--texto); border: 1px solid transparent;
+  }
+  .accesos a:hover { border-color: var(--tenue); }
+  .accesos a span { display: block; font-size: 12.5px; color: var(--tenue); margin-top: 3px; }
+  .lista dt { font-size: 12px; color: var(--tenue); }
+  .lista dd { margin: 0 0 10px; }
+
+  /* Acciones. Cada una es una tarjeta con el mismo orden siempre: qué es, qué
+     hace, qué consecuencia tiene, qué gasta, y recién ahí el botón. El borde
+     izquierdo separa de un vistazo lo que sólo mira de lo que toca datos, que
+     es la única distinción que importa antes de apretar. */
+  .accion {
+    background: var(--panel2); border-radius: 10px; padding: 14px 16px;
+    border-left: 3px solid var(--acento);
+  }
+  .accion.escribe { border-left-color: var(--alerta); }
+  .accion.trabada { opacity: .62; }
+  .accion h3 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .accion p { margin: 4px 0 0; font-size: 13.5px; }
+  .accion .consecuencia { color: var(--tenue); font-size: 12.5px; margin-top: 6px; }
+  .accion .gasto { font-size: 12.5px; color: var(--alerta); margin-top: 6px; }
+  .accion .trabado { font-size: 12.5px; color: var(--peligro); margin-top: 8px; }
+  .accion .campos { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .accion .campos label { font-size: 11.5px; color: var(--tenue); display: block; }
+  .accion .campos input, .accion .campos select { max-width: 220px; }
+  .accion .botones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+  .pastilla.tocar { background: color-mix(in srgb, var(--alerta) 18%, transparent); color: var(--alerta); }
+  button.peligro { background: transparent; color: var(--peligro); border-color: var(--peligro); }
+  button.peligro:hover { background: color-mix(in srgb, var(--peligro) 12%, transparent); }
+  .parejas { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
+  .etapa { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--borde); }
+  .etapa div { flex: 1; }
+  .rubros-elegir { display: grid; gap: 4px 14px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+                   max-height: 220px; overflow-y: auto; padding: 8px 0; }
+  .rubros-elegir label { font-size: 13px; display: flex; gap: 6px; align-items: center; }
+  .rubros-elegir label.hecho { color: var(--tenue); }
+  .resultado { border: 1px solid var(--borde); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+  .resultado pre { white-space: pre-wrap; font: inherit; font-size: 13px; margin: 8px 0 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="titulo">
+    <h1>🎯 LeadHunter</h1>
+    <span id="estadoAgente" class="pastilla neutro">cargando…</span>
+    <span id="trabajando" class="chico tenue"></span>
+    <div class="interruptor">
+      <!-- Con el bucle continuo no hay nada que adelantar a mano: el único botón
+           que queda es el que decide si trabaja o no. -->
+      <button id="btnAgente" class="primario">…</button>
+    </div>
+  </div>
+  <nav id="nav"></nav>
+</header>
+
+<main>
+  <div id="cartelBase"></div>
+  <div id="aviso"></div>
+
+  <!-- ============================================================ inicio -->
+  <section class="pagina" id="pg-inicio">
+    <div class="grilla">
+      <div class="caja ancha">
+        <h2>Qué está haciendo</h2>
+        <div id="actividad"></div>
+      </div>
+
+      <!-- "Qué les encontramos" vivía acá al lado, con el conteo global de
+           diagnósticos. Lo dice mejor el informe de brecha digital: los mismos
+           diagnósticos pero por ciudad, por rubro y con denominador, que es lo
+           que hace falta para decir un porcentaje en voz alta. -->
+      <div class="caja">
+        <h2>Embudo</h2>
+        <div class="cifras" id="embudo"></div>
+        <h2 style="margin-top:18px">Descartados</h2>
+        <div id="descartados" class="chico tenue"></div>
+      </div>
+
+      <div class="caja">
+        <h2>Datos de contacto</h2>
+        <div id="datos"></div>
+      </div>
+
+      <div class="caja">
+        <h2>Base de datos</h2>
+        <div id="base"></div>
+      </div>
+
+      <div class="caja ancha">
+        <h2>A dónde ir</h2>
+        <div class="accesos" id="accesos"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================= leads -->
+  <section class="pagina" id="pg-leads">
+    <div class="caja ancha">
+      <h2>Explorar leads</h2>
+      <div class="filtros">
+        <select id="fCiudad"><option value="">Todas las ciudades</option></select>
+        <select id="fRubro"><option value="">Todos los rubros</option></select>
+        <select id="fDiagnostico">
+          <option value="">Cualquier situación</option>
+          <option value="SIN_WEB">Sin web</option>
+          <option value="SOLO_REDES">Solo redes</option>
+          <option value="WEB_CAIDA">Web caída</option>
+          <option value="WEB_DEFICIENTE">Web con problemas</option>
+          <option value="WEB_VIEJA">Web vieja (remodelación)</option>
+        </select>
+        <select id="fContacto">
+          <option value="">Cualquier contacto</option>
+          <option value="whatsapp">Con teléfono</option>
+          <option value="email">Con email</option>
+          <option value="solo_email">Solo email (sin teléfono)</option>
+        </select>
+        <select id="fEstado">
+          <option value="">Cualquier estado</option>
+          <option value="NUEVO">Sin revisar</option>
+          <option value="AUDITADO">Revisado, vendible</option>
+          <option value="NO_VENDIBLE">Guardado, no vendible hoy</option>
+        </select>
+        <select id="fVitalidad">
+          <option value="">Vitalidad: cualquiera</option>
+          <option value="GOOGLE_ACTIVO">Activo: reseña en el último año</option>
+          <option value="WEB_RESPONDE">Con prueba de vida (reseña reciente, WhatsApp o web)</option>
+          <option value="GOOGLE_ABIERTO">No cerrado según Google</option>
+        </select>
+        <select id="fPuntaje">
+          <option value="">Cualquier puntaje</option>
+          <option value="70">Puntaje 70+ (buenos)</option>
+          <option value="80">Puntaje 80+ (muy buenos)</option>
+          <option value="90">Puntaje 90+ (los mejores para llamar)</option>
+        </select>
+        <input id="fBusca" placeholder="Buscar por nombre…" size="18">
+        <select id="fOrden">
+          <option value="mejores">Mejores primero</option>
+          <option value="puntaje">Mayor puntaje primero</option>
+          <option value="nuevos">Más nuevos</option>
+          <option value="nombre">Por nombre</option>
+        </select>
+        <button id="btnLimpiar" class="mini">Limpiar</button>
+      </div>
+
+      <div class="fila" style="justify-content:space-between;margin:14px 0 6px">
+        <span id="conteoLeads" class="chico tenue"></span>
+        <span class="fila" style="gap:6px">
+          <button id="btnCsv" class="mini">Bajar CSV</button>
+          <button id="btnJson" class="mini">Bajar JSON</button>
+          <button id="btnPrev" class="mini">‹ anterior</button>
+          <span id="numPagina" class="chico tenue"></span>
+          <button id="btnNext" class="mini">siguiente ›</button>
+        </span>
+      </div>
+      <!-- El archivo NO es lo que se ve en la tabla, y callarlo sería mentir:
+           `exportacion.py` sólo deja salir Overture y no conoce los filtros de
+           estado, contacto ni nombre. -->
+      <div class="chico tenue" style="margin:0 0 10px">
+        El archivo sale con los filtros de <b>ciudad, rubro, situación y puntaje</b>
+        (estado, contacto y nombre no se aplican), sólo con negocios de Overture
+        —las otras fuentes no se pueden redistribuir— y con la atribución al lado.
+      </div>
+
+      <div class="desplaza"><table id="tablaLeads">
+        <thead><tr>
+          <th>Negocio</th><th>Rubro</th><th>Ciudad</th><th>Situación</th>
+          <th class="num">Ficha</th><th>Teléfono</th><th>Email</th>
+          <th>Instagram</th><th>Facebook</th><th>Estado</th>
+        </tr></thead><tbody></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- ======================================================= rendimiento -->
+  <section class="pagina" id="pg-rendimiento">
+    <div class="grilla">
+      <div class="caja ancha">
+        <h2>Rendimiento por nicho — dónde conviene buscar</h2>
+        <div class="desplaza"><table id="tablaRendimiento">
+          <thead><tr>
+            <th>Rubro</th><th>Ciudad</th><th class="num">Encontrados</th>
+            <th class="num">Leads</th><th class="num">Tasa</th><th class="num">Sin web</th>
+          </tr></thead><tbody></tbody>
+        </table></div>
+      </div>
+
+      <div class="caja ancha">
+        <h2>Señales de dueño por rubro</h2>
+        <p class="chico tenue" style="margin-top:-6px">
+          Qué rubros tienen más chances de que el número sea el del dueño. Son señales, no
+          pruebas: ninguna asegura que el número sea suyo. Un teléfono fijo nunca cuenta como
+          señal. Se calcula con lo que ya está guardado, sin pedirle nada a Google.
+        </p>
+        <div class="desplaza"><table id="tablaSenales">
+          <thead><tr>
+            <th>Rubro</th><th class="num">Leads</th><th class="num">Sin local</th>
+            <th class="num">Celular</th><th class="num" title="Menos de 20 reseñas en Google">Pocas reseñas</th>
+            <th class="num">Sin web</th><th class="num">Nombre de persona</th>
+            <th class="num" title="Cuántas señales tiene cada lead, en promedio">Señales por lead</th>
+          </tr></thead><tbody></tbody>
+        </table></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- =========================================================== informe -->
+  <section class="pagina" id="pg-informe">
+    <div class="caja ancha">
+      <h2>Brecha digital — el número con el que se golpea la puerta</h2>
+      <p class="chico tenue" style="margin-top:-6px">
+        "El 84 % de los almacenes de tu ciudad no tiene web, lo medí". Los que
+        todavía no se auditaron no entran en el porcentaje: no se sabe qué tienen,
+        y meterlos lo diluye hacia abajo.
+      </p>
+      <div class="fila" style="margin-bottom:12px">
+        <select id="iCiudad"></select>
+        <span id="iFuentes" class="chico tenue"></span>
+      </div>
+      <div class="desplaza"><table id="tablaBrecha">
+        <thead><tr>
+          <th>Rubro</th><th class="num">Negocios</th><th class="num">Auditados</th>
+          <th class="num">Sin web propia</th><th class="num">%</th>
+          <th class="num">Sólo redes</th><th class="num">Web vieja</th><th class="num">Web OK</th>
+        </tr></thead><tbody></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- =========================================================== barrido -->
+  <!-- Buscar negocios cuesta pedidos de Google (unos 900 por mes) y el dueño
+       decide dónde gastarlos. El bucle no prospecta solo: esto es lo único que
+       manda pedidos a Google. -->
+  <section class="pagina" id="pg-barrido">
+    <div class="grilla">
+      <div class="caja ancha">
+        <h2>Pedidos de Google</h2>
+        <div id="usoGoogle"></div>
+      </div>
+
+      <div class="caja ancha">
+        <h2>Barrer una ciudad</h2>
+        <p class="chico tenue" style="margin-top:-6px">
+          Elegí la ciudad y cuántos pedidos gastar. Si se acaban antes de terminar, queda
+          guardado dónde quedó y la podés retomar cuando quieras, sin pagar dos veces lo
+          que ya se buscó. Va <b>un barrido por vez</b>.<br>
+          <b>Toda la zona</b> (recomendado) trae todos los negocios de la ciudad, empezando
+          por el centro, y deja afuera lo que nunca es cliente (alojamientos, escuelas,
+          iglesias, bancos, oficinas públicas, fábricas); el rubro sale del tipo que le
+          puso Google y se filtra después en la base. <b>Por rubros</b> busca solo los
+          rubros elegidos, con filtros opcionales, pero ve muchos menos negocios.
+        </p>
+        <div id="barridoSinKey"></div>
+        <div class="fila" style="margin-bottom:10px">
+          <input id="bCiudad" placeholder="Ciudad (ej. Baradero, Buenos Aires)" list="listaCiudades" size="30">
+          <datalist id="listaCiudades"></datalist>
+          <label class="chico">Pedidos
+            <input id="bPresupuesto" type="number" min="1" step="1" value="100" style="width:90px">
+          </label>
+          <button id="btnBarrer" class="primario">Barrer</button>
+        </div>
+        <div class="fila chico" style="margin-bottom:10px">
+          <label><input type="radio" name="bModo" value="zona" checked> Toda la zona (recomendado)</label>
+          <label><input type="radio" name="bModo" value="rubros"> Por rubros</label>
+        </div>
+        <details id="bRubrosCaja">
+          <summary class="chico tenue" style="cursor:pointer">
+            Rubros (opcional) — <span id="bRubrosCuenta">todos</span>
+          </summary>
+          <div class="fila" style="margin-top:6px">
+            <button class="mini" id="btnRubrosNinguno">ninguno = todos</button>
+          </div>
+          <div class="rubros-elegir" id="bRubros"></div>
+        </details>
+        <details id="bFiltrosCaja">
+          <summary class="chico tenue" style="cursor:pointer">
+            Filtros de la búsqueda (opcional) — <span id="bFiltrosCuenta">ninguno</span>
+          </summary>
+          <div class="chico tenue" style="margin-top:6px">
+            Sin tocar nada se busca como siempre. Los niveles de precio sólo los tienen
+            gastronomía y comercios: en otros rubros dejan afuera a casi todos.
+          </div>
+          <div class="fila" style="margin-top:6px">
+            <label class="chico"><input type="checkbox" id="bSinLocal">
+              Incluir negocios sin local (a domicilio)</label>
+            <label class="chico">Calificación mínima
+              <select id="bCalificacion">
+                <option value="">—</option>
+                <option value="0.5">0.5</option><option value="1">1</option>
+                <option value="1.5">1.5</option><option value="2">2</option>
+                <option value="2.5">2.5</option><option value="3">3</option>
+                <option value="3.5">3.5</option><option value="4">4</option>
+                <option value="4.5">4.5</option><option value="5">5</option>
+              </select>
+            </label>
+            <label class="chico"><input type="checkbox" id="bAbierto"> Solo abiertos ahora</label>
+            <label class="chico" title="Google devuelve solo los lugares cargados con el tipo exacto del rubro. Deja afuera negocios cargados como tienda genérica. No aplica a los rubros sin tipo de Google."><input type="checkbox" id="bEstricto"> Solo negocios del tipo exacto del rubro</label>
+          </div>
+          <div class="chico" style="margin-top:6px">Precio:</div>
+          <div class="rubros-elegir" id="bPrecios"></div>
+        </details>
+        <div id="barridoCorrida" style="margin-top:12px"></div>
+      </div>
+
+      <div class="caja ancha">
+        <h2>Ciudades barridas</h2>
+        <p class="chico tenue" style="margin-top:-6px">
+          Se guardan en <code>objetivos.json</code>, así que esta lista anda aunque la base
+          esté caída. «Retomar» vuelve a largar la ciudad como el último barrido (toda la
+          zona, o los mismos rubros); «reiniciar» olvida lo barrido para empezarla de cero
+          (los leads quedan).
+        </p>
+        <div class="desplaza"><table id="tablaBarrido">
+          <thead><tr>
+            <th>Ciudad</th><th>Rubros completos</th><th>A medias</th>
+            <th class="num">Leads</th><th>Último</th><th></th>
+          </tr></thead><tbody></tbody>
+        </table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== configuración -->
+  <section class="pagina" id="pg-configuracion">
+    <div class="grilla">
+      <div class="caja ancha">
+        <h2>Cómo está armado — sólo lectura</h2>
+        <p class="chico tenue" style="margin-top:-6px">
+          Esto sale del <code>.env</code> y se aplica al arrancar el servicio. No se
+          cambia desde acá a propósito: el bucle se instancia una sola vez,
+          y tocarlo en caliente dejaría media aplicación creyendo una cosa y la otra
+          mitad otra. Se edita el <code>.env</code> y se reinicia.
+        </p>
+        <div id="configLectura"></div>
+        <details style="margin-top:14px">
+          <summary class="chico tenue" style="cursor:pointer">Rubros que el agente sabe reconocer</summary>
+          <div id="listaRubros" style="margin-top:10px"></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================== acciones -->
+  <section class="pagina" id="pg-acciones">
+    <div class="grilla">
+      <!-- Primero dirigir el bucle y después las acciones sueltas, y no al
+           revés: lo que el agente hace solo es el 99% del trabajo, y lo que
+           esta pantalla agrega es poder mandarlo, no reemplazarlo. -->
+      <div class="caja ancha">
+        <h2>Dirigir el agente</h2>
+        <p class="chico tenue" style="margin-top:-6px">
+          El agente audita de corrido todo lo que entra. Acá se puede frenar la
+          auditoría sin apagarlo. Buscar negocios nuevos se larga desde
+          <a href="#barrido">Barrido</a>.
+        </p>
+        <div id="bucle"></div>
+      </div>
+
+      <div class="caja ancha">
+        <h2>Acciones de una vez</h2>
+        <p class="chico tenue" style="margin-top:-6px">
+          Cosas que se corren cuando hacen falta, terminan y no vuelven. Corren en
+          segundo plano: podés cerrar la pestaña y seguir en lo tuyo. Va <b>una por
+          vez</b>, porque dos a la vez se pisan entre ellas.
+        </p>
+        <div id="corrida"></div>
+        <div class="parejas" id="listaAcciones"></div>
+      </div>
+
+      <div class="caja ancha">
+        <h2>Lo que no tiene botón, y por qué</h2>
+        <div id="sinBoton"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const num = n => (n ?? 0).toLocaleString('es-AR');
+
+// Escapado obligatorio: los nombres vienen de Overture, no los escribimos
+// nosotros, y un negocio llamado `<script>` no puede ejecutar nada acá.
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// --------------------------------------------------------- la base caída
+
+// El panel pide varias cosas por pantalla. Sin esto, una base caída pintaba un
+// error por endpoint —seis carteles rojos diciendo lo mismo— o, peor, ninguno.
+class BaseNoResponde extends Error {
+  constructor(cuerpo) { super(cuerpo.titulo); this.cuerpo = cuerpo; }
+}
+
+// Los endpoints que NO tocan la base. Se listan explícitamente porque son los
+// que tienen que seguir andando con Supabase caído, y porque una respuesta OK
+// de uno de ellos no prueba que la base haya vuelto.
+const SIN_BASE = ['/api/objetivos', '/api/ciudades', '/api/rubros', '/api/acciones/estado',
+                  '/api/barrido/estado'];
+
+async function api(u, o) {
+  const r = await fetch(u, o);
+  let cuerpo = null;
+  try { cuerpo = await r.json(); } catch (_) { /* 401, HTML de error, etc. */ }
+
+  // 503 con `error: base_caida` es el contrato del servidor: el panel no está
+  // roto, está caído lo que consulta.
+  if (r.status === 503 && cuerpo && cuerpo.error === 'base_caida') {
+    pintarCartelBase(cuerpo);
+    throw new BaseNoResponde(cuerpo);
+  }
+  // Con la URL adentro: "Internal Server Error" pelado en el aviso amarillo no
+  // dice ni qué pantalla falló ni dónde ir a mirar.
+  if (!r.ok) throw ((cuerpo && cuerpo.detail) || `${u} → ${r.status} ${r.statusText}`);
+
+  // El resumen contesta 200 igual y trae el estado de la base adentro.
+  if (cuerpo && cuerpo.base && cuerpo.base.disponible === false) pintarCartelBase(cuerpo.base);
+  else if (!SIN_BASE.some(p => u.startsWith(p))) pintarCartelBase(null);
+
+  return cuerpo;
+}
+
+function pintarCartelBase(info) {
+  const el = $('#cartelBase');
+  if (!info) { el.style.display = 'none'; el.dataset.detalle = ''; return; }
+  el.style.display = 'block';
+  if (el.dataset.detalle === info.detalle) return;  // ya está puesto, no parpadea
+  el.dataset.detalle = info.detalle;
+  el.innerHTML = `
+    <h3>⛔ ${esc(info.titulo)}</h3>
+    <div>El panel anda bien: lo que no contesta es la base. Todo lo que sale del
+      <code>.env</code> y de <code>objetivos.json</code> —configuración y ciudades barridas— se
+      sigue viendo. Los números de leads no, hasta que vuelva.</div>
+    <div class="chico tenue" style="margin-top:8px">Lo que devolvió: <code>${esc(info.detalle)}</code></div>
+    <b class="chico" style="display:block;margin-top:12px">Qué hacer</b>
+    <ol>${(info.que_hacer || []).map(p => `<li>${esc(p)}</li>`).join('')}</ol>
+    <button class="mini" style="margin-top:10px" onclick="reintentar()">Reintentar</button>`;
+}
+
+function hayBase() {
+  return !(ultimoResumen && ultimoResumen.base && ultimoResumen.base.disponible === false);
+}
+
+// Placeholder de tarjeta: corto a propósito. El cartel de arriba ya explica qué
+// pasa y qué hacer; repetirlo ocho veces sería ruido.
+const SIN_DATOS = '<div class="vacio tenue chico">Esto sale de la base, que ahora no responde.</div>';
+const filaSinDatos = c => `<tr><td colspan="${c}">${SIN_DATOS}</td></tr>`;
+
+async function reintentar() { await cargarResumen(); await cargarPagina(); }
+
+// ------------------------------------------------------- estados vacíos
+
+// Dos renglones: qué falta y qué hacer para que deje de faltar. Una base vacía
+// y una base rota se veían igual —en blanco— y son cosas muy distintas.
+function vacio(titulo, comoSeLlena) {
+  return `<div class="vacio"><b>${titulo}</b><div>${comoSeLlena}</div></div>`;
+}
+const filaVacia = (cols, t, c) => `<tr><td colspan="${cols}">${vacio(t, c)}</td></tr>`;
+
+const VACIO_SIN_CIUDADES = [
+  'Todavía no barriste ninguna ciudad.',
+  'Largá uno en <a href="#barrido">Barrido</a>: ciudad y cuántos pedidos gastar. ' +
+  'Tarda unos minutos y después aparece todo acá.',
+];
+
+// --------------------------------------------------------------- avisos
+
+function avisar(texto, tipo = 'ok') {
+  const a = $('#aviso');
+  a.textContent = texto;
+  a.style.display = 'block';
+  a.style.background = tipo === 'error'
+    ? 'color-mix(in srgb, var(--peligro) 15%, transparent)'
+    : 'color-mix(in srgb, var(--acento) 15%, transparent)';
+  a.style.color = tipo === 'error' ? 'var(--peligro)' : 'var(--acento)';
+  clearTimeout(avisar.t);
+  avisar.t = setTimeout(() => a.style.display = 'none', 6000);
+}
+
+// La base caída ya tiene su cartel: sacarla también por el aviso amarillo sería
+// decir lo mismo dos veces y tapar el que sí explica qué hacer.
+function alFallar(e) {
+  if (e instanceof BaseNoResponde) return;
+  avisar(String(e), 'error');
+}
+
+// ------------------------------------------------------------ formateo
+
+function cifras(obj, contenedor, titulo, como) {
+  const e = Object.entries(obj || {});
+  contenedor.innerHTML = e.length
+    ? e.sort((a, b) => b[1] - a[1])
+       .map(([k, v]) => `<div class="cifra"><b>${num(v)}</b><span>${esc(k).toLowerCase().replace(/_/g, ' ')}</span></div>`).join('')
+    : vacio(titulo, como);
+}
+
+function haceCuanto(iso) {
+  if (!iso) return null;
+  const seg = Math.round((Date.now() - new Date(iso)) / 1000);
+  if (seg < 60) return 'hace un momento';
+  if (seg < 3600) return `hace ${Math.round(seg / 60)} min`;
+  if (seg < 86400) return `hace ${Math.round(seg / 3600)} h`;
+  return `hace ${Math.round(seg / 86400)} días`;
+}
+
+// ---------------------------------------------------------- navegación
+
+// Sin router ni framework: secciones que se muestran y se esconden, y el hash
+// como dirección. Así un link a #leads se puede compartir y F5 no te
+// devuelve al inicio.
+const PAGINAS = {
+  inicio: {
+    nombre: 'Inicio', que: 'qué está haciendo ahora',
+    cargar: async () => { /* lo pinta cargarResumen */ },
+  },
+  leads: {
+    nombre: 'Leads', que: 'buscar negocios y bajar el archivo',
+    cargar: cargarPaginaLeads,
+  },
+  rendimiento: {
+    nombre: 'Rendimiento', que: 'qué rubro y qué ciudad rinden',
+    cargar: cargarRendimiento,
+  },
+  informe: {
+    nombre: 'Informe', que: 'el número para golpear la puerta',
+    cargar: cargarPaginaInforme,
+  },
+  barrido: {
+    nombre: 'Barrido', que: 'buscar negocios en una ciudad',
+    cargar: cargarBarrido,
+  },
+  configuracion: {
+    nombre: 'Configuración', que: 'cómo está armado',
+    cargar: cargarConfiguracion,
+  },
+  acciones: {
+    nombre: 'Acciones', que: 'correr algo a mano y dirigir el bucle',
+    cargar: cargarAcciones,
+  },
+};
+
+$('#nav').innerHTML = Object.entries(PAGINAS).map(([clave, p]) =>
+  `<a id="nav-${clave}" href="#${clave}"><b>${p.nombre}</b><span>${p.que}</span></a>`).join('');
+
+$('#accesos').innerHTML = Object.entries(PAGINAS).filter(([c]) => c !== 'inicio').map(([clave, p]) =>
+  `<a href="#${clave}"><b>${p.nombre}</b><span>${p.que}</span></a>`).join('');
+
+function paginaActual() {
+  const h = (location.hash || '').replace(/^#/, '');
+  return PAGINAS[h] ? h : 'inicio';
+}
+
+async function cargarPagina() {
+  const actual = paginaActual();
+  for (const clave of Object.keys(PAGINAS)) {
+    $('#pg-' + clave).classList.toggle('activa', clave === actual);
+    $('#nav-' + clave).classList.toggle('actual', clave === actual);
+  }
+  document.title = 'LeadHunter — ' + PAGINAS[actual].nombre;
+  // Cada página pide lo suyo al entrar. Antes se pedía todo junto al arrancar:
+  // seis consultas para mirar una pantalla, y seis errores el día que la base
+  // no estaba.
+  try { await PAGINAS[actual].cargar(); } catch (e) { alFallar(e); }
+  ajustarRefresco();
+}
+
+window.addEventListener('hashchange', () => { cargarResumen().finally(cargarPagina); });
+
+// ------------------------------------------------------------ encabezado
+
+let ultimoResumen = null;
+
+// El resumen lo pide una sola función y lo reparten tres: el encabezado (que se
+// ve en todas las páginas), las tarjetas de Inicio y la ficha de sólo lectura
+// de Configuración. Pedirlo una vez por consumidor serían tres viajes.
+async function cargarResumen() {
+  let d;
+  try {
+    d = await api('/api/resumen');
+  } catch (e) {
+    alFallar(e);
+    if (!(e instanceof BaseNoResponde)) pintarResumenRoto(e);
+    return;
+  }
+  ultimoResumen = d;
+  pintarEncabezado(d);
+  pintarInicio(d);
+  pintarConfigLectura(d);
+}
+
+// Un 500 del resumen NO es la base caída: la base contestó. Suele ser una
+// migración sin correr o el servicio andando con código viejo. Merece un cartel
+// distinto —el de la base manda a mirar Supabase, y acá no está el problema—
+// pero de ninguna manera una pantalla en blanco, que es lo que se está sacando.
+function pintarResumenRoto(e) {
+  $('#estadoAgente').className = 'pastilla off';
+  $('#estadoAgente').textContent = '● no se sabe';
+  $('#btnAgente').disabled = true;
+  $('#btnAgente').textContent = 'Sin resumen';
+  $('#trabajando').textContent = '';
+  $('#actividad').innerHTML = vacio(
+    'El panel no pudo leer el resumen.',
+    `<code>${esc(String(e))}</code><br><br>La base contestó, así que esto es un error del
+     código: casi siempre una migración sin correr (<code>uv run alembic upgrade head</code>)
+     o el servicio levantado con una versión vieja. El detalle completo está en el log del
+     servicio. Configuración y Barrido siguen andando.`);
+  for (const id of ['#embudo', '#descartados', '#datos', '#base']) $(id).innerHTML = '';
+}
+
+function pintarEncabezado(d) {
+  const on = d.agente.encendido;
+  const pastilla = $('#estadoAgente');
+  // null = la base no contestó y el interruptor vive ahí. Decir "apagado"
+  // sería inventar, y el botón que lo prende tampoco va a poder guardar nada.
+  pastilla.className = 'pastilla ' + (on === null ? 'neutro' : on ? 'on' : 'off');
+  pastilla.textContent = on === null ? '● no se sabe' : on ? '● encendido' : '● apagado';
+  pastilla.title = on === null
+    ? 'El interruptor se guarda en la base, que no responde.' : '';
+  $('#btnAgente').disabled = on === null;
+  $('#btnAgente').textContent = on === null ? 'Sin base' : on ? 'Apagar agente' : 'Encender agente';
+  $('#btnAgente').className = on ? 'apagar' : 'primario';
+
+  const a = d.actividad || {};
+  const br = (d.trabajo && d.trabajo.barrido) || {};
+  $('#trabajando').innerHTML = br.corriendo
+    ? `<b>${esc(br.nombre)}:</b> ${esc(br.detalle || 'arrancando…')}`
+    : a.ocupado
+      ? `<b>${esc(a.tarea)}:</b> ${esc(a.detalle)}`
+      : `${num(d.trabajo ? d.trabajo.objetivos_totales : 0)} ciudades barridas`;
+}
+
+// ---------------------------------------------------------------- inicio
+
+function pintarInicio(d) {
+  pintarActividad(d);
+  // null = la base no contestó; {} = contestó y no hay ni un lead. Son los dos
+  // carteles que antes se veían igual, o sea en blanco.
+  if (d.embudo === null) $('#embudo').innerHTML = SIN_DATOS;
+  else cifras(d.embudo, $('#embudo'), ...VACIO_SIN_CIUDADES);
+  pintarDescartados(d.descartados);
+  pintarDatos(d.datos);
+  pintarBase(d);
+}
+
+function pintarActividad(d) {
+  // `actividad` puede faltar si el servicio quedó corriendo con una versión
+  // vieja del código: el HTML se lee del disco en cada visita, pero el Python
+  // vive en memoria desde que arrancó. Sin este resguardo el panel entero se
+  // quedaba en "cargando…" y no había forma de darse cuenta por qué.
+  if (!d.actividad) {
+    $('#actividad').innerHTML = `<div><span class="pastilla off">● desactualizado</span>
+      <div class="chico tenue" style="margin-top:8px">
+        El servicio está corriendo con una versión vieja del código.
+        Reinicialo con <code>leadhunter servicio</code> y esto se arregla solo.
+      </div></div>`;
+    return;
+  }
+  const a = d.actividad, cola = d.cola;
+  let html;
+
+  if (a.ocupado) {
+    html = `<div class="fila" style="gap:12px">
+      <span class="pastilla on">● ${esc(a.tarea)}</span>
+      <b>${esc(a.detalle)}</b>
+      <span class="chico tenue">hace ${a.segundos}s</span>
+    </div>`;
+  } else if (d.agente.encendido === null) {
+    html = `<div><span class="pastilla neutro">● no se sabe</span>
+      <span class="chico tenue" style="margin-left:8px">
+        El agente no puede trabajar sin base: cada negocio que encuentra se guarda ahí.</span></div>`;
+  } else if (!d.agente.encendido) {
+    html = `<div><span class="pastilla off">● apagado</span>
+      <span class="chico tenue" style="margin-left:8px">No va a buscar nada hasta que lo prendas.</span></div>`;
+  } else {
+    html = `<div><span class="pastilla neutro">● sin cola</span>
+      <span class="chico tenue" style="margin-left:8px">
+        Prendido y al día: no quedó nada por auditar. Para traer negocios nuevos,
+        largá un barrido en <a href="#barrido">Barrido</a>.
+      </span></div>`;
+  }
+
+  if (cola) {
+    html += `<div class="chico tenue" style="margin-top:10px">
+      <b>En cola:</b> ${num(cola.por_auditar)} por revisar
+      ${cola.por_auditar ? '' : '<span style="opacity:.7">— todo procesado</span>'}</div>`;
+  }
+
+  // Una etapa frenada a mano explica un embudo que no se mueve, y tiene que
+  // verse desde acá: si no, "por qué hace tres días que no audita" se termina
+  // buscando en el log.
+  const pausadas = d.etapas_en_pausa || [];
+  if (pausadas.length) {
+    html += `<div class="chico" style="margin-top:10px;color:var(--alerta)">
+      <b>En pausa desde el panel:</b> ${esc(pausadas.join(', '))}.
+      El resto del bucle sigue. <a href="#acciones">Reanudar</a></div>`;
+  }
+
+  const br = d.trabajo && d.trabajo.barrido;
+  if (br && br.corriendo) {
+    html += `<div class="chico" style="margin-top:10px">
+      <span class="pastilla on">● ${esc(br.nombre)}</span> ${esc(br.detalle || 'arrancando…')}
+      <a href="#barrido">ver</a></div>`;
+  }
+
+  // Los avisos de estancamiento: son lo único de esta tarjeta que pide que
+  // alguien haga algo.
+  for (const e of (d.estancado || [])) {
+    html += `<div class="chico" style="margin-top:10px;color:var(--peligro)">
+      <b>${esc(e.etapa)}: ${e.fallos} fallos seguidos.</b> ${esc(e.motivo)}
+      <span class="tenue">El resto del bucle sigue, pero esta etapa no avanza.</span></div>`;
+  }
+
+  if (a.ultima_tarea) {
+    html += `<div class="chico tenue" style="margin-top:10px">
+      <b>Último:</b> ${esc(a.ultima_tarea)} — ${esc(a.ultimo_resultado || a.ultimo_detalle)}
+      <span style="opacity:.7">(${haceCuanto(a.ultima_vez)})</span></div>`;
+  }
+
+  $('#actividad').innerHTML = html;
+}
+
+function pintarDescartados(descartados) {
+  const el = $('#descartados');
+  if (!descartados) { el.innerHTML = SIN_DATOS; return; }
+  const e = Object.entries(descartados).sort((a, b) => b[1] - a[1]);
+  el.innerHTML = e.length
+    ? e.map(([k, v]) => `<div class="fila" style="justify-content:space-between;padding:3px 0">
+         <span>${esc(k).toLowerCase().replace(/_/g, ' ')}</span><b>${num(v)}</b></div>`).join('')
+    : vacio('Todavía no descartó a nadie.',
+            'Acá van a aparecer los negocios que el agente miró y dejó pasar, con el motivo: ' +
+            'sin teléfono, email ni perfil verificable, o con web que anda bien.');
+}
+
+// Cuántos leads tienen email publicado y cuántos SÓLO email (sin teléfono).
+// null = la base no contestó.
+function pintarDatos(datos) {
+  const el = $('#datos');
+  if (!datos) { el.innerHTML = SIN_DATOS; return; }
+  el.innerHTML = datos.con_email
+    ? `<div class="cifras">
+        <div class="cifra"><b>${num(datos.con_email)}</b><span>con email</span></div>
+        <div class="cifra"><b>${num(datos.solo_email)}</b><span>sólo email, sin teléfono</span></div>
+      </div>`
+    : vacio('Ningún lead tiene dirección de mail todavía.',
+            'Las direcciones se sacan del proveedor y del sitio de cada negocio cuando el ' +
+            'agente lo audita: aparecen solas a medida que barre.');
+}
+
+function pintarBase(d) {
+  const b = d.base;
+  if (b.disponible === false) {
+    $('#base').innerHTML = `<div class="fila"><span class="pastilla off">● no responde</span></div>
+      <div class="chico tenue" style="margin-top:10px">${esc(b.detalle)}</div>`;
+    return;
+  }
+  const color = b.porcentaje > 80 ? 'var(--peligro)' : b.porcentaje > 50 ? 'var(--alerta)' : 'var(--acento)';
+  $('#base').innerHTML = `
+    <div class="fila" style="justify-content:space-between">
+      <b style="font-size:22px">${b.mb} MB</b><span class="chico tenue">de ${b.limite_mb} MB</span>
+    </div>
+    <div class="barra"><i style="width:${Math.min(100, b.porcentaje)}%;background:${color}"></i></div>
+    ${b.negocios_procesados
+      ? `<div class="chico tenue" style="margin-top:10px">${num(b.negocios_procesados)} negocios procesados</div>`
+      : vacio('La base está conectada y vacía.',
+              'Largá un barrido en <a href="#barrido">Barrido</a>: ' +
+              'esto se llena con cada barrido.')}`;
+}
+
+// ------------------------------------------------------------ rendimiento
+
+async function cargarRendimiento() {
+  if (!hayBase()) {
+    $('#tablaRendimiento tbody').innerHTML = filaSinDatos(6);
+    $('#tablaSenales tbody').innerHTML = filaSinDatos(8);
+    return;
+  }
+  const d = await api('/api/rendimiento?minimo=5');
+  $('#tablaRendimiento tbody').innerHTML = d.tablero.length
+    ? d.tablero.map(r => `<tr>
+        <td><b>${esc(r.rubro)}</b></td><td>${esc(r.ciudad)}</td>
+        <td class="num">${num(r.encontrados)}</td>
+        <td class="num"><b>${num(r.vendibles)}</b></td>
+        <td class="num" style="color:${r.tasa > 50 ? 'var(--acento)' : r.tasa > 20 ? 'var(--alerta)' : 'var(--tenue)'}">${r.tasa}%</td>
+        <td class="num tenue">${r.calidad}%</td></tr>`).join('')
+    : filaVacia(6, 'Todavía no hay con qué comparar.',
+        'Un rubro entra en la tabla cuando el agente encontró al menos 5 negocios de ese rubro ' +
+        'en una ciudad. Se llena solo a medida que barre.');
+
+  const pct = x => `<td class="num">${x}%</td>`;
+  $('#tablaSenales tbody').innerHTML = d.senales_por_rubro.length
+    ? d.senales_por_rubro.map(r => `<tr>
+        <td><b>${esc(r.rubro).replace(/_/g, ' ')}</b></td>
+        <td class="num">${num(r.leads)}</td>
+        ${pct(r.sin_local)}${pct(r.celular)}
+        <td class="num">${r.pocas_resenas}%${r.resenas_sin_dato
+          ? ` <span class="tenue" title="Leads sin el dato de reseñas">(${num(r.resenas_sin_dato)} sin dato)</span>` : ''}</td>
+        ${pct(r.sin_web)}${pct(r.nombre_persona)}
+        <td class="num"><b>${r.senales_promedio}</b></td></tr>`).join('')
+    : filaVacia(8, 'Todavía no hay con qué comparar.',
+        'Un rubro entra en la tabla cuando tiene al menos 5 leads guardados.');
+
+  // Acá se pintaba "Rubros que vienen rindiendo". Se sacó entero: ya estaba sin
+  // botón —el que había metía rubros como ciudades en objetivos.json— y sin
+  // acción no agregaba nada sobre la tabla de acá arriba, que lista los mismos
+  // rubros ordenados por la misma tasa. Las ciudades se barren desde la
+  // sección Barrido; el ranking de rubros se lee en `leadhunter rendimiento`.
+}
+
+// --------------------------------------------------------------- informe
+
+async function cargarPaginaInforme() {
+  if (!hayBase()) {
+    $('#tablaBrecha tbody').innerHTML = filaSinDatos(8);
+    return;
+  }
+  await cargarFacetas();
+  await cargarInforme();
+}
+
+async function cargarInforme() {
+  const ciudad = $('#iCiudad').value;
+  if (!ciudad) {  // base sana y sin una sola ciudad relevada
+    $('#iFuentes').textContent = '';
+    $('#tablaBrecha tbody').innerHTML = filaVacia(8, ...VACIO_SIN_CIUDADES);
+    return;
+  }
+  const d = await api('/api/informe?ciudad=' + encodeURIComponent(ciudad) + '&minimo=3');
+  $('#iFuentes').textContent = d.fuentes;
+  // "—" y no "0 %" cuando no hay nada auditado: mostrar un cero invita a sacar
+  // conclusiones de una muestra vacía.
+  const fila = (f, total) => `<tr${total ? ' style="font-weight:600"' : ''}>
+    <td>${total ? 'TODOS los rubros' : esc(f.rubro).replace(/_/g, ' ')}</td>
+    <td class="num">${num(f.negocios)}</td>
+    <td class="num tenue">${num(f.auditados)}</td>
+    <td class="num"><b>${num(f.sin_web_propia)}</b></td>
+    <td class="num" style="color:${f.pct > 60 ? 'var(--acento)' : 'var(--texto)'}">${f.pct === null ? '—' : f.pct.toFixed(0) + '%'}</td>
+    <td class="num tenue">${num(f.solo_redes)}</td>
+    <td class="num tenue">${num(f.web_vieja)}</td>
+    <td class="num tenue">${num(f.web_ok)}</td></tr>`;
+  $('#tablaBrecha tbody').innerHTML = d.filas.length
+    ? d.filas.map(f => fila(f, false)).join('') + fila(d.total, true)
+      + (d.total.sin_auditar ? `<tr><td colspan="8" class="chico tenue">${num(d.total.sin_auditar)}
+          negocios sin auditar: no entran en los porcentajes.</td></tr>` : '')
+    : filaVacia(8, 'Esta ciudad todavía no tiene rubros con suficientes negocios.',
+        'Un rubro aparece cuando hay al menos 3 relevados. Dejá el agente prendido: ' +
+        'el barrido de una ciudad no termina en una corrida.');
+}
+
+// --------------------------------------------------------- explorar leads
+
+let pagina = 1;
+const POR_PAGINA = 20;
+let abierto = null;   // id del lead con la ficha desplegada
+let buscando = null;  // timer del debounce del buscador
+
+const ETIQUETA_DIAGNOSTICO = {
+  SIN_WEB: 'sin web', SOLO_REDES: 'solo redes',
+  WEB_CAIDA: 'web caída', WEB_DEFICIENTE: 'web con problemas',
+  WEB_VIEJA: 'web vieja', WEB_OK: 'web ok',
+};
+const ETIQUETA_ESTADO = {
+  NUEVO: 'sin revisar', AUDITADO: 'vendible', ERROR_AUDITORIA: 'no se pudo revisar',
+  SIN_CONTACTO: 'sin contacto',
+  NO_VENDIBLE: 'guardado, no vendible hoy',
+};
+
+const CAMPOS_FILTRO = {
+  ciudad: '#fCiudad', rubro: '#fRubro', diagnostico: '#fDiagnostico',
+  contacto: '#fContacto', estado: '#fEstado', busca: '#fBusca', orden: '#fOrden',
+  puntaje_minimo: '#fPuntaje', vitalidad: '#fVitalidad',
+};
+
+function filtrosActuales() {
+  const p = new URLSearchParams();
+  for (const [clave, sel] of Object.entries(CAMPOS_FILTRO)) {
+    const v = $(sel).value.trim();
+    if (v) p.set(clave, v);
+  }
+  p.set('pagina', pagina);
+  p.set('por_pagina', POR_PAGINA);
+  return p;
+}
+
+// Si no hay ningún filtro puesto, "no hay leads" significa "la base está
+// vacía", no "afiná la búsqueda". Son dos carteles distintos.
+function hayFiltros() {
+  return Object.entries(CAMPOS_FILTRO)
+    .some(([clave, sel]) => clave !== 'orden' && $(sel).value.trim());
+}
+
+let ultimaPagina = [];  // lo que hay en pantalla, para no re-pedirlo al desplegar
+
+async function cargarPaginaLeads() {
+  if (!hayBase()) {
+    $('#conteoLeads').textContent = '';
+    $('#numPagina').textContent = '';
+    $('#tablaLeads tbody').innerHTML = filaSinDatos(10);
+    return;
+  }
+  await cargarFacetas();
+  await cargarLeads();
+}
+
+async function cargarLeads() {
+  const d = await api('/api/leads?' + filtrosActuales());
+  ultimaPagina = d.items;
+
+  $('#conteoLeads').textContent = d.total
+    ? `${num(d.total)} lead${d.total === 1 ? '' : 's'}`
+    : '';
+  $('#numPagina').textContent = d.total ? `${d.pagina} de ${d.paginas}` : '';
+  $('#btnPrev').disabled = d.pagina <= 1;
+  $('#btnNext').disabled = d.pagina >= d.paginas;
+
+  pintarFilas();
+}
+
+function pintarFilas() {
+  if (!ultimaPagina.length) {
+    $('#tablaLeads tbody').innerHTML = hayFiltros()
+      ? filaVacia(10, 'Ningún lead con esos filtros.',
+          'Probá sacando alguno, o apretá "Limpiar" para ver todo lo que hay.')
+      : filaVacia(10, ...VACIO_SIN_CIUDADES);
+    return;
+  }
+
+  $('#tablaLeads tbody').innerHTML = ultimaPagina.map(l => {
+    let diag = ETIQUETA_DIAGNOSTICO[l.diagnostico] ?? (l.diagnostico ? esc(l.diagnostico) : '—');
+    // WEB_VIEJA ya tiene web: es el segmento del producto de remodelación, no
+    // el de hacer una de cero. Sin la marca se lee como un lead más.
+    if (l.diagnostico === 'WEB_VIEJA') {
+      diag += ' <span class="pastilla neutro" title="Ya tiene web: es el segmento del producto de remodelación.">remodelación</span>';
+    }
+    if (l.cadena) {
+      diag += ' <span class="pastilla neutro" title="Sucursal de una cadena o franquicia: las decisiones las suele tomar la casa central.">cadena</span>';
+    }
+    const fila = `<tr class="lead" onclick="alternarFicha(${l.id})">
+      <td><b>${esc(l.nombre) || '—'}</b>${l.advertencia ? ' <span title="' + esc(l.advertencia) + '">⚠️</span>' : ''}</td>
+      <td class="tenue">${esc(l.rubro).replace(/_/g, ' ')}</td>
+      <td class="tenue">${esc(l.ciudad).split(',')[0]}</td>
+      <td>${diag}</td>
+      <td class="num chico" title="Qué tan buen lead es, 0-100: necesita web, se lo puede contactar, está vivo, tiene clientela.">${l.puntaje}</td>
+      <td class="chico">${l.telefono ? esc(l.telefono) : '—'}${l.ambiguo ? ' <span class="tenue" title="No se sabe si es celular o fija">(?)</span>' : ''}</td>
+      <td class="chico tenue">${l.email ? esc(l.email) : '—'}</td>
+      <td class="chico">${celdaRed(l.red_instagram)}</td>
+      <td class="chico">${celdaRed(l.red_facebook)}</td>
+      <td class="chico">${ETIQUETA_ESTADO[l.estado] ?? esc(l.estado)}</td>
+    </tr>`;
+    return fila + (abierto === l.id ? ficha(l) : '');
+  }).join('');
+}
+
+// The profile as a link, or "-" when the lead has none. The click must not
+// open the lead's card: the row has its own onclick.
+function celdaRed(r) {
+  if (!r) return '<span class="tenue">-</span>';
+  if (!/^https?:\/\//i.test(r.url)) return esc(r.usuario);
+  const titulo = r.verificada ? 'Perfil verificado' : 'Perfil sin verificar';
+  return `<a href="${esc(r.url)}" target="_blank" rel="noopener" title="${titulo}"
+    onclick="event.stopPropagation()">${esc(r.usuario)}</a>`;
+}
+
+const ETIQUETA_VITALIDAD = {
+  DESCONOCIDA: 'sin auditar', SIN_SENIAL: 'sin prueba de vida',
+  WEB_RESPONDE: 'el servidor contesta', WHATSAPP_PUBLICADO: 'WhatsApp publicado',
+  GOOGLE_ABIERTO: 'no cerrado según Google', GOOGLE_CERRADO: 'cerrado según Google',
+  GOOGLE_ACTIVO: 'reseña en el último año',
+};
+
+function ficha(l) {
+  const partes = [];
+  if (l.direccion) partes.push(esc(l.direccion));
+  if (l.sitio_web) partes.push(`<a href="${esc(l.sitio_web)}" target="_blank" rel="noopener">${esc(l.sitio_web)}</a>`);
+  if (l.telefono) partes.push(esc(l.telefono));
+  if (l.whatsapp) partes.push(`<a href="${esc(l.whatsapp)}" target="_blank" rel="noopener">abrir WhatsApp</a>`);
+  if (l.email) partes.push(`<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>`);
+
+  // La vitalidad y el Instagram van acá y no en la tabla porque son la
+  // evidencia de lo que dice la columna "Situación": un SOLO_REDES sin
+  // Instagram es un lead cuya única "web" es una URL de Facebook que nadie
+  // verificó, y eso no se puede leer de la etiqueta del diagnóstico.
+  const senales = [ETIQUETA_VITALIDAD[l.vitalidad] ?? esc(l.vitalidad)];
+  if (l.instagram) senales.push('tiene Instagram');
+  if (l.cadena) senales.push('sucursal de una cadena');
+
+  return `<tr class="detalle"><td colspan="10"><div class="ficha">
+    <div class="chico tenue">${partes.join(' · ') || 'Sin datos de contacto'}</div>
+    <div class="chico tenue" style="margin-top:6px">${senales.join(' · ')}</div>
+  </div></td></tr>`;
+}
+
+function alternarFicha(id) {
+  // Se redibuja con lo que ya está en memoria: desplegar una ficha no puede
+  // costar otro viaje a Supabase.
+  abierto = abierto === id ? null : id;
+  pintarFilas();
+}
+
+async function cargarFacetas() {
+  // Los rubros se piden por ciudad: son muchos y ofrecer los de otra provincia
+  // en el desplegable de Baradero sólo estorba.
+  const ciudad = $('#fCiudad').value;
+  const d = await api('/api/facetas' + (ciudad ? '?ciudad=' + encodeURIComponent(ciudad) : ''));
+
+  const rubroElegido = $('#fRubro').value;
+  $('#fCiudad').innerHTML = '<option value="">Todas las ciudades</option>' +
+    d.ciudades.map(c => `<option value="${esc(c.valor)}"${c.valor === ciudad ? ' selected' : ''}>${esc(c.valor.split(',')[0])} (${num(c.n)})</option>`).join('');
+
+  // El informe es SIEMPRE de una ciudad: un porcentaje mezclando ciudades no se
+  // puede decir en voz alta. Arranca en la que más negocios tiene relevados,
+  // que viene primera porque las facetas van ordenadas por cantidad.
+  const informeElegido = $('#iCiudad').value;
+  $('#iCiudad').innerHTML = d.ciudades.map(c =>
+    `<option value="${esc(c.valor)}"${c.valor === informeElegido ? ' selected' : ''}>${esc(c.valor.split(',')[0])} (${num(c.n)})</option>`).join('');
+  $('#fRubro').innerHTML = '<option value="">Todos los rubros</option>' +
+    d.rubros.map(r => `<option value="${esc(r.valor)}"${r.valor === rubroElegido ? ' selected' : ''}>${esc(r.etiqueta)} (${num(r.n)})${r.propio ? '' : ' ·'}</option>`).join('');
+}
+
+function alFiltrar() {
+  pagina = 1;
+  abierto = null;
+  cargarLeads().catch(alFallar);
+}
+
+// -------------------------------------------------------------- acciones
+
+// El catálogo lo arma el servidor: él es el que sabe qué le falta a cada acción
+// (la API key, la base) y cuánto gasta. Acá sólo se pinta. Se guarda
+// para que el botón sepa qué parámetros mandar.
+let ultimoCatalogo = null;
+let corriendoAhora = false;
+
+async function cargarAcciones() {
+  await Promise.all([
+    cargarCatalogoAcciones().catch(alFallar),
+    cargarBucle().catch(alFallar),
+  ]);
+}
+
+async function cargarCatalogoAcciones() {
+  const d = await api('/api/acciones');
+  ultimoCatalogo = d;
+  corriendoAhora = d.corrida.corriendo;
+  pintarAcciones(d);
+  pintarCorrida(d.corrida);
+  pintarSinBoton(d);
+  ajustarRefresco();
+}
+
+// Lo que el dueño escribió en los campos sobrevive a un repintado. Sin esto,
+// terminar un simulacro te borraba lo que acababas de escribir, justo cuando
+// ibas a correrlo en serio.
+function conservandoLoEscrito(pintar) {
+  const escrito = {};
+  for (const el of document.querySelectorAll('#listaAcciones [id^="campo-"]')) escrito[el.id] = el.value;
+  pintar();
+  for (const [id, valor] of Object.entries(escrito)) {
+    const el = document.getElementById(id);
+    if (el) el.value = valor;
+  }
+}
+
+function campoHtml(clave, c) {
+  const id = `campo-${clave}-${c.clave}`;
+  const control = c.opciones.length
+    ? `<select id="${id}">${c.opciones.map(o =>
+        `<option value="${esc(o.valor)}">${esc(o.etiqueta)}</option>`).join('')}</select>`
+    : `<input id="${id}" type="${c.tipo === 'numero' ? 'number' : 'text'}" value="${esc(c.por_defecto)}" size="12">`;
+  return `<div><label for="${id}">${esc(c.etiqueta)}</label>${control}
+    <div class="chico tenue" style="max-width:220px;margin-top:3px">${esc(c.ayuda)}</div></div>`;
+}
+
+function pintarAcciones(d) {
+  conservandoLoEscrito(() => {
+    $('#listaAcciones').innerHTML = d.acciones.map(a => {
+      // Mientras una corre, todas se deshabilitan: el candado real está en el
+      // servidor, esto es sólo para no ofrecer algo que va a contestar 409.
+      const trabada = !a.disponible || corriendoAhora;
+      const off = trabada ? 'disabled' : '';
+      const botones = [];
+      if (a.simulacro) {
+        botones.push(`<button class="mini primario" ${off} onclick="largar('${a.clave}',true)">Probar sin tocar nada</button>`);
+        botones.push(`<button class="mini peligro" ${off} onclick="largar('${a.clave}',false)">Hacerlo en serio</button>`);
+      } else {
+        botones.push(`<button class="mini ${a.escribe ? 'peligro' : 'primario'}" ${off}
+          onclick="largar('${a.clave}',false)">${a.escribe ? 'Hacerlo' : 'Ver'}</button>`);
+      }
+
+      return `<div class="accion ${a.escribe ? 'escribe' : ''} ${trabada ? 'trabada' : ''}">
+        <h3>${esc(a.nombre)}
+          ${a.escribe ? '<span class="pastilla tocar">cambia datos</span>'
+                      : '<span class="pastilla neutro">sólo mira</span>'}</h3>
+        <p>${esc(a.que_hace)}</p>
+        <div class="consecuencia">${esc(a.consecuencia)}</div>
+        ${a.costo ? `<div class="gasto">⚠ ${esc(a.costo)}</div>` : ''}
+        ${a.campos.length ? `<div class="campos">${a.campos.map(c => campoHtml(a.clave, c)).join('')}</div>` : ''}
+        <div class="botones">${botones.join('')}
+          <span class="chico tenue">Tarda ${esc(a.tarda)}.</span></div>
+        ${a.disponible ? '' : `<div class="trabado">No se puede ahora: ${esc(a.motivo)}</div>`}
+      </div>`;
+    }).join('');
+  });
+}
+
+function pintarCorrida(c) {
+  const el = $('#corrida');
+
+  if (c.corriendo) {
+    el.innerHTML = `<div class="resultado">
+      <div class="fila" style="gap:10px">
+        <span class="pastilla on">● corriendo</span><b>${esc(c.nombre)}</b>
+        ${c.simulacro ? '<span class="pastilla neutro">simulacro</span>' : ''}
+        <span class="chico tenue">hace ${c.segundos}s</span>
+      </div>
+      <div class="chico" style="margin-top:8px">${esc(c.detalle || 'arrancando…')}</div>
+      <div class="chico tenue" style="margin-top:6px">
+        Corre en el servidor: podés cerrar la pestaña e irte, y el resultado te espera acá.
+      </div></div>`;
+    return;
+  }
+
+  if (c.error) {
+    el.innerHTML = `<div class="resultado" style="border-color:var(--peligro)">
+      <b style="color:var(--peligro)">${esc(c.nombre)} falló</b>
+      <div class="chico" style="margin-top:6px"><code>${esc(c.error)}</code></div>
+      <div class="chico tenue" style="margin-top:6px">
+        Lo que ya había hecho quedó hecho: estas acciones graban de a tandas.</div></div>`;
+    return;
+  }
+
+  const r = c.resultado;
+  if (!r) { el.innerHTML = ''; return; }
+
+  // El resultado y no un "listo": lo que uno quiere saber después de correr algo
+  // es qué pasó. Por eso viaja el resumen completo y, si la acción devuelve una
+  // lista, su tabla.
+  const tabla = r.filas.length ? `<div class="desplaza" style="margin-top:10px"><table>
+      <thead><tr>${r.columnas.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead>
+      <tbody>${r.filas.map(f => `<tr>${f.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table></div>` : '';
+
+  el.innerHTML = `<div class="resultado">
+    <div class="fila" style="gap:10px">
+      <span class="pastilla neutro">${esc(c.nombre)}</span>
+      ${c.simulacro ? '<span class="pastilla neutro">fue un simulacro</span>' : ''}
+      <span class="chico tenue">${esc(haceCuanto(c.termino_en) || '')}</span>
+    </div>
+    <b style="display:block;margin-top:8px">${esc(r.titulo)}</b>
+    ${r.detalle.map(x => `<pre>${esc(x)}</pre>`).join('')}
+    ${tabla}
+    ${r.nota ? `<div class="chico tenue" style="margin-top:10px">${esc(r.nota)}</div>` : ''}
+  </div>`;
+}
+
+function pintarSinBoton(d) {
+  const lista = (titulo, explicacion, filas, comoIr) => `
+    <h3 style="margin-top:14px">${titulo}</h3>
+    <div class="chico tenue" style="margin-bottom:6px">${explicacion}</div>
+    ${filas.map(f => `<div class="chico" style="padding:4px 0;border-top:1px solid var(--borde)">
+      <b>${esc(f.nombre)}</b> — ${comoIr(f)}
+      <div class="tenue">${esc(f.por_que || '')}</div></div>`).join('')}`;
+
+  $('#sinBoton').innerHTML =
+    lista('Lo hace el agente solo', 'Poner un botón acá no adelantaría nada: se pisaría con lo que ' +
+      'el bucle ya está haciendo y le pelearía la conexión a Supabase. Si lo querés forzar ' +
+      'igual, es desde la terminal.',
+      d.lo_hace_el_bucle, f => `<code>${esc(f.comando)}</code>`) +
+    lista('Vive en otra pantalla', 'Ya están, y duplicarlas sería tener dos lugares donde mirar lo mismo.',
+      d.en_otra_pagina, f => `<a href="#${esc(f.donde)}">ir a ${esc(f.donde)}</a> · <code>${esc(f.comando)}</code>`) +
+    lista('Sólo desde la terminal', 'Son procesos que quedan prendidos: no hay nada que apretar, hay algo que arrancar.',
+      d.solo_terminal, f => `<code>${esc(f.comando)}</code>`);
+}
+
+async function largar(clave, simulacro) {
+  const a = (ultimoCatalogo?.acciones || []).find(x => x.clave === clave);
+  if (!a) return;
+
+  // La confirmación es sólo para lo que toca datos y sólo en serio: pedirla
+  // también en el simulacro entrena a apretar "sí" sin leer, que es exactamente
+  // lo que hace peligrosa la de al lado.
+  if (!simulacro && a.escribe &&
+      !confirm(`${a.nombre}\n\n${a.consecuencia}\n\n¿Lo hago?`)) return;
+
+  const parametros = {};
+  for (const c of a.campos) {
+    const el = document.getElementById(`campo-${clave}-${c.clave}`);
+    if (el) parametros[c.clave] = el.value;
+  }
+
+  try {
+    await api('/api/acciones/' + encodeURIComponent(clave), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ simulacro, parametros }),
+    });
+    avisar(simulacro ? `Simulacro de "${a.nombre}" en marcha` : `"${a.nombre}" en marcha`);
+    corriendoAhora = true;
+    await cargarCatalogoAcciones();
+  } catch (e) { alFallar(e); }
+}
+
+// Mientras algo corre se pregunta cada dos segundos. Es un endpoint que no toca
+// la base a propósito: preguntar "¿ya terminó?" no puede costar un viaje a
+// Supabase cada dos segundos, y menos mientras la acción lo está usando.
+async function seguirCorrida() {
+  let c;
+  try { c = await api('/api/acciones/estado'); } catch (e) { return alFallar(e); }
+  pintarCorrida(c);
+  if (c.corriendo) return;
+  corriendoAhora = false;
+  // Al terminar se recarga el catálogo entero: el cupo de Google que la acción
+  // acaba de gastar es parte de lo que la pantalla promete mostrar antes de
+  // apretar.
+  await cargarCatalogoAcciones().catch(alFallar);
+}
+
+// --------------------------------------------------------- dirigir el bucle
+
+async function cargarBucle() {
+  const d = await api('/api/bucle');
+  const a = d.actividad || {};
+
+  let html = `<div class="fila" style="gap:10px">${a.ocupado
+    ? `<span class="pastilla on">● ${esc(a.tarea)}</span><b>${esc(a.detalle)}</b>
+       <span class="chico tenue">hace ${a.segundos}s</span>`
+    : `<span class="pastilla neutro">● esperando</span>
+       <span class="chico tenue">No está haciendo nada en este momento.</span>`}</div>`;
+
+  for (const e of (d.estancado || [])) {
+    html += `<div class="chico" style="margin-top:8px;color:var(--peligro)">
+      <b>${esc(e.etapa)}: ${e.fallos} fallos seguidos.</b> ${esc(e.motivo)}
+      <span class="tenue">Pausarla saca el ruido del log hasta que puedas mirarla.</span></div>`;
+  }
+
+  html += '<h2 style="margin-top:18px">Etapas</h2>';
+  if (!d.etapas) {
+    html += SIN_DATOS;
+  } else {
+    html += d.etapas.map(e => `<div class="etapa">
+      <div>
+        <b>${esc(e.nombre)}</b>
+        ${e.pausada ? '<span class="pastilla off">en pausa</span>' : ''}
+        <div class="chico tenue">${esc(e.que_hace)}${
+          e.en_cola === null ? '' : ` · ${num(e.en_cola)} en cola`}</div>
+      </div>
+      <button class="mini" onclick="pausarEtapa('${e.clave}',${!e.pausada})">
+        ${e.pausada ? 'reanudar' : 'pausar'}</button>
+    </div>`).join('') +
+    `<div class="chico tenue" style="margin-top:8px">
+       Pausar la auditoría no apaga el agente. Queda guardado en
+       la base, así que sobrevive a reiniciar el servicio.</div>`;
+  }
+
+  $('#bucle').innerHTML = html;
+}
+
+async function pausarEtapa(etapa, pausada) {
+  try {
+    await api('/api/bucle/etapa', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ etapa, pausada }),
+    });
+    avisar(pausada ? 'Etapa pausada' : 'Etapa reanudada');
+    await cargarBucle();
+    await cargarResumen();
+  } catch (e) { alFallar(e); }
+}
+
+// ---------------------------------------------------------- configuración
+
+async function cargarConfiguracion() {
+  // Las dos cosas de esta pantalla salen del .env y del catálogo: ninguna
+  // toca la base, y por eso Configuración se ve entera con Supabase caído.
+  await Promise.all([
+    cargarRubros().catch(alFallar),
+  ]);
+}
+
+async function cargarCatalogos() {
+  const ciudades = await api('/api/ciudades');
+  $('#listaCiudades').innerHTML = ciudades.map(c => `<option value="${esc(c.consulta)}">`).join('');
+}
+
+async function cargarRubros() {
+  const rubros = await api('/api/rubros');
+  $('#listaRubros').innerHTML = `<div class="chico tenue" style="margin-bottom:8px">
+      ${rubros.length} rubros. El agente clasifica cada negocio que encuentra contra esta lista;
+      lo que no encaja se guarda con su categoría cruda.</div>` +
+    rubros.map(r => `<div class="chico" style="padding:3px 0">
+      <b>${esc(r.etiqueta)}</b> <span class="tenue">${esc(r.dolor)}</span></div>`).join('');
+}
+
+function pintarConfigLectura(d) {
+  const a = d.agente;
+  const si = '<span class="pastilla on">✓</span>', no = '<span class="pastilla neutro">✗</span>';
+  const baseOk = d.base.disponible !== false;
+  $('#configLectura').innerHTML = `
+    <dl class="lista" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px 16px">
+      <div><dt>Proveedor de negocios</dt><dd>${esc(a.proveedor)}</dd></div>
+      <div><dt>Base de datos</dt><dd>${baseOk ? si + ' conectada' : no + ' no responde'}</dd></div>
+    </dl>`;
+}
+
+// ---------------------------------------------------------------- barrido
+
+let ultimoBarrido = null;
+let barriendoAhora = false;
+
+async function cargarBarrido() {
+  const [d] = await Promise.all([
+    api('/api/barrido'),
+    cargarCatalogos().catch(alFallar),
+  ]);
+  ultimoBarrido = d;
+  barriendoAhora = d.corrida.corriendo;
+  pintarUsoGoogle(d);
+  pintarFormularioBarrido(d);
+  pintarCorridaBarrido(d.corrida);
+  pintarTablaBarrido(d);
+  ajustarRefresco();
+}
+
+function pintarUsoGoogle(d) {
+  const u = d.uso;
+  if (!u) { $('#usoGoogle').innerHTML = SIN_DATOS; return; }
+  const linea = (titulo, x) => {
+    const p = x.tope ? Math.min(100, x.usados / x.tope * 100) : 0;
+    const color = p >= 90 ? 'var(--peligro)' : p >= 70 ? 'var(--alerta)' : 'var(--acento)';
+    return `<div style="margin-bottom:10px"><div class="chico"><b>${titulo}:</b>
+      ${num(x.usados)} usados de ${num(x.tope)} · <b>quedan ${num(x.quedan)}</b></div>
+      <div class="barra"><i style="width:${p}%;background:${color}"></i></div></div>`;
+  };
+  $('#usoGoogle').innerHTML = linea('Este mes', u.mes) + linea('Hoy', u.hoy) +
+    `<div class="chico tenue">Cada pedido es una página de resultados de Google. Un barrido
+     no pasa nunca de lo que quede hoy ni de lo que quede en el mes.</div>`;
+}
+
+function pintarFormularioBarrido(d) {
+  const sinKey = !d.google.habilitado;
+  $('#barridoSinKey').innerHTML = sinKey
+    ? `<div class="trabado" style="color:var(--peligro);margin-bottom:10px">
+         No se puede barrer: ${esc(d.google.motivo)}</div>` : '';
+  const max = d.uso ? d.uso.mes.quedan : null;
+  const inp = $('#bPresupuesto');
+  if (max !== null) inp.max = Math.max(1, max);
+  if (!inp.dataset.tocado) inp.value = max !== null ? Math.max(1, Math.min(d.presupuesto_por_defecto, max)) : d.presupuesto_por_defecto;
+  $('#btnBarrer').disabled = sinKey || d.corrida.corriendo || (max !== null && max <= 0);
+
+  // Lo elegido sobrevive al repintado.
+  const elegidos = new Set(rubrosElegidos());
+  const ciudad = $('#bCiudad').value.trim().toLowerCase();
+  const fila = d.ciudades.find(c => c.ciudad.toLowerCase() === ciudad);
+  const hechos = new Set(fila ? fila.completos : []);
+  const precios = new Set(preciosElegidos());
+  $('#bPrecios').innerHTML = d.niveles_precio.map(n => `<label>
+      <input type="checkbox" value="${esc(n.clave)}" ${precios.has(n.clave) ? 'checked' : ''}>
+      ${esc(n.etiqueta)}</label>`).join('');
+  contarFiltros();
+  $('#bRubros').innerHTML = d.rubros.map(r => `<label class="${hechos.has(r.clave) ? 'hecho' : ''}">
+      <input type="checkbox" value="${esc(r.clave)}" ${elegidos.has(r.clave) ? 'checked' : ''}>
+      ${esc(r.etiqueta)}${hechos.has(r.clave) ? ' ✓' : ''}</label>`).join('');
+  contarRubros();
+}
+
+function rubrosElegidos() {
+  return [...document.querySelectorAll('#bRubros input:checked')].map(x => x.value);
+}
+
+function preciosElegidos() {
+  return [...document.querySelectorAll('#bPrecios input:checked')].map(x => x.value);
+}
+
+// Only what was chosen travels: with nothing chosen the body is the same as
+// before the filters existed.
+function filtrosBarrido() {
+  const f = {};
+  if ($('#bSinLocal').checked) f.incluir_sin_local = true;
+  const cal = $('#bCalificacion').value;
+  if (cal) f.calificacion_minima = parseFloat(cal);
+  const precios = preciosElegidos();
+  if (precios.length) f.niveles_precio = precios;
+  if ($('#bAbierto').checked) f.abierto_ahora = true;
+  if ($('#bEstricto').checked) f.tipo_estricto = true;
+  return f;
+}
+
+function contarFiltros() {
+  const n = Object.keys(filtrosBarrido()).length;
+  $('#bFiltrosCuenta').textContent = n ? `${n} elegido${n === 1 ? '' : 's'}` : 'ninguno';
+}
+
+function contarRubros() {
+  const n = rubrosElegidos().length;
+  $('#bRubrosCuenta').textContent = n ? `${n} elegidos` : 'todos';
+}
+
+function pintarCorridaBarrido(c) {
+  const el = $('#barridoCorrida');
+  if (c.corriendo) {
+    el.innerHTML = `<div class="resultado">
+      <div class="fila" style="gap:10px">
+        <span class="pastilla on">● corriendo</span><b>${esc(c.nombre)}</b>
+        <span class="chico tenue">hace ${c.segundos}s</span>
+      </div>
+      <div class="chico" style="margin-top:8px">${esc(c.detalle || 'arrancando…')}</div>
+      <div class="chico tenue" style="margin-top:6px">
+        Corre en el servidor: podés cerrar la pestaña y el resultado te espera acá.</div></div>`;
+    return;
+  }
+  if (c.error) {
+    el.innerHTML = `<div class="resultado" style="border-color:var(--peligro)">
+      <b style="color:var(--peligro)">${esc(c.nombre)} falló</b>
+      <div class="chico" style="margin-top:6px"><code>${esc(c.error)}</code></div></div>`;
+    return;
+  }
+  const r = c.resultado;
+  if (!r) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="resultado">
+    <div class="fila" style="gap:10px"><span class="pastilla neutro">${esc(c.nombre)}</span>
+      <span class="chico tenue">${esc(haceCuanto(c.termino_en) || '')}</span></div>
+    <b style="display:block;margin-top:8px">${esc(r.titulo)}</b>
+    ${r.detalle.map(x => `<div class="chico tenue">${esc(x)}</div>`).join('')}</div>`;
+}
+
+function pintarTablaBarrido(d) {
+  const corriendo = d.corrida.corriendo;
+  $('#tablaBarrido tbody').innerHTML = d.ciudades.length ? d.ciudades.map((c, i) => {
+    const medias0 = c.en_curso
+      .map(e => `${esc(e.etiqueta)} <span class="tenue">(${e.celda}/${e.celdas ?? '?'} celdas)</span>`)
+      .join('<br>');
+    const zona = c.zona.terminada
+      ? '<span class="pastilla on">zona entera</span>'
+      : c.zona.empezada ? `zona: ${num(c.zona.celdas_pendientes)} celdas por mirar` : '';
+    const medias = [medias0, zona].filter(Boolean).join('<br>') || '<span class="tenue">—</span>';
+    const elegidos = c.ultimo_modo === 'zona' ? 'toda la zona'
+      : c.ultimos_rubros.length ? `${c.ultimos_rubros.length} rubros` : 'todos los rubros';
+    const retomar = c.pendientes
+      ? `<input type="number" min="1" id="bRet-${i}" value="${Math.min(d.presupuesto_por_defecto, d.uso ? Math.max(1, d.uso.mes.quedan) : d.presupuesto_por_defecto)}" style="width:70px">
+         <button class="mini" onclick="retomar(${i})" ${corriendo || !d.google.habilitado ? 'disabled' : ''}
+           title="Con ${esc(elegidos)}, como el último barrido">retomar</button>`
+      : '<span class="pastilla on">terminado</span>';
+    return `<tr>
+      <td><b>${esc(c.ciudad)}</b></td>
+      <td>${c.rubros_completos}/${c.rubros_total}</td>
+      <td class="chico">${medias}</td>
+      <td class="num">${num(c.leads)}</td>
+      <td class="chico tenue">${c.ultima_corrida ? c.ultima_corrida.slice(0, 10) : 'nunca'}</td>
+      <td><div class="fila">${retomar}
+        <button class="mini" onclick="reiniciarCiudad(${i})" ${corriendo ? 'disabled' : ''}>reiniciar</button></div></td>
+    </tr>`;
+  }).join('')
+    : filaVacia(6, 'Todavía no barriste ninguna ciudad.',
+        'Escribí una arriba, elegí cuántos pedidos gastar y apretá Barrer.');
+}
+
+async function largarBarrido(ciudad, presupuesto, rubros, filtros = {}, modo = 'rubros') {
+  // The zone sweep takes no rubros and no filters: the API rejects them.
+  const cuerpo = modo === 'zona'
+    ? { ciudad, presupuesto, modo }
+    : { ciudad, presupuesto, rubros, ...filtros, modo };
+  try {
+    const r = await api('/api/barrido', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(cuerpo),
+    });
+    if (r.lanzado === false) avisar(r.mensaje);
+    else { avisar(`Barrido de ${r.ciudad} en marcha (hasta ${num(r.presupuesto)} pedidos)`); barriendoAhora = true; }
+    await cargarBarrido();
+  } catch (e) { alFallar(e); }
+}
+
+function retomar(i) {
+  const c = ultimoBarrido && ultimoBarrido.ciudades[i];
+  if (!c) return;
+  const presupuesto = parseInt(document.getElementById(`bRet-${i}`).value, 10);
+  if (!(presupuesto >= 1)) return avisar('El presupuesto tiene que ser de al menos un pedido', 'error');
+  largarBarrido(c.ciudad, presupuesto, c.ultimos_rubros, {}, c.ultimo_modo || 'rubros');
+}
+
+function modoBarrido() {
+  const elegido = document.querySelector('input[name="bModo"]:checked');
+  return elegido ? elegido.value : 'zona';
+}
+
+function pintarModoBarrido() {
+  const porRubros = modoBarrido() === 'rubros';
+  $('#bRubrosCaja').style.display = porRubros ? '' : 'none';
+  $('#bFiltrosCaja').style.display = porRubros ? '' : 'none';
+}
+
+async function reiniciarCiudad(i) {
+  const c = ultimoBarrido && ultimoBarrido.ciudades[i];
+  if (!c) return;
+  if (!confirm(`¿Reiniciar ${c.ciudad}? Se olvida lo barrido y el próximo barrido empieza de cero ` +
+               '(vuelve a gastar pedidos en lo que ya se buscó). Los leads que trajo quedan.')) return;
+  try {
+    await api('/api/barrido/reiniciar', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ciudad: c.ciudad }),
+    });
+    avisar(`${c.ciudad} se puede barrer de cero`);
+    await cargarBarrido();
+  } catch (e) { alFallar(e); }
+}
+
+async function seguirBarrido() {
+  let c;
+  try { c = await api('/api/barrido/estado'); } catch (e) { return alFallar(e); }
+  pintarCorridaBarrido(c);
+  if (c.corriendo) return;
+  barriendoAhora = false;
+  // Al terminar se recarga todo: el uso del mes y el avance de la ciudad cambiaron.
+  await cargarBarrido().catch(alFallar);
+}
+
+// ------------------------------------------------------------ bajar el export
+
+// Los filtros que el exportador entiende, y sólo esos. `exportacion.py` no sabe
+// de estado ni de contacto ni de nombre, y mandárselos sería prometer un archivo
+// que no es el que se ve en la tabla.
+const FILTROS_EXPORTABLES = ['ciudad', 'rubro', 'diagnostico', 'puntaje_minimo'];
+
+async function bajarExport(formato) {
+  const p = new URLSearchParams({ formato });
+  const actuales = filtrosActuales();
+  for (const clave of FILTROS_EXPORTABLES) {
+    if (actuales.get(clave)) p.set(clave, actuales.get(clave));
+  }
+  try {
+    // Con fetch y no navegando a la URL: si el servidor contesta 404 —"ningún
+    // lead de Overture pasa esos filtros"— navegar dejaría al usuario mirando
+    // un JSON crudo en vez de un aviso adentro del panel.
+    const r = await fetch('/api/exportar?' + p);
+    if (!r.ok) {
+      const cuerpo = await r.json().catch(() => null);
+      if (r.status === 503 && cuerpo && cuerpo.error === 'base_caida') {
+        pintarCartelBase(cuerpo);
+        return;
+      }
+      throw (cuerpo && cuerpo.detail) || r.statusText;
+    }
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = (r.headers.get('Content-Disposition') || '').split('filename=')[1]?.replace(/"/g, '')
+      || 'leads.' + formato;
+    a.click();
+    URL.revokeObjectURL(url);
+    avisar(`${r.headers.get('X-Leads-Exportados')} negocios exportados`);
+  } catch (e) { avisar(String(e), 'error'); }
+}
+
+// ---------------------------------------------------------------- eventos
+
+$('#btnAgente').onclick = async () => {
+  const encendido = $('#btnAgente').textContent.startsWith('Encender');
+  try {
+    await api('/api/agente', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ encendido })
+    });
+    avisar(encendido ? 'Agente encendido' : 'Agente apagado — no va a buscar más hasta que lo prendas');
+  } catch (e) { alFallar(e); }
+  await cargarResumen();
+};
+
+$('#btnCsv').onclick = () => bajarExport('csv');
+$('#btnJson').onclick = () => bajarExport('json');
+
+for (const sel of ['#fRubro', '#fDiagnostico', '#fContacto', '#fEstado', '#fOrden',
+                   '#fPuntaje', '#fVitalidad']) {
+  $(sel).onchange = alFiltrar;
+}
+
+$('#iCiudad').onchange = () => cargarInforme().catch(alFallar);
+
+$('#fCiudad').onchange = async () => {
+  $('#fRubro').value = '';  // el rubro elegido puede no existir en la ciudad nueva
+  try { await cargarFacetas(); } catch (e) { return alFallar(e); }
+  alFiltrar();
+};
+
+$('#fBusca').oninput = () => {
+  // Sin esto, cada tecla dispara una consulta a Supabase: escribir "carniceria"
+  // serían once viajes de ida y vuelta para mostrar un resultado.
+  clearTimeout(buscando);
+  buscando = setTimeout(alFiltrar, 350);
+};
+
+$('#btnLimpiar').onclick = async () => {
+  for (const sel of ['#fCiudad', '#fRubro', '#fDiagnostico', '#fContacto', '#fEstado',
+                     '#fBusca', '#fPuntaje', '#fVitalidad']) {
+    $(sel).value = '';
+  }
+  $('#fOrden').value = 'mejores';
+  try { await cargarFacetas(); } catch (e) { return alFallar(e); }
+  alFiltrar();
+};
+
+$('#btnPrev').onclick = () => { if (pagina > 1) { pagina--; abierto = null; cargarLeads().catch(alFallar); } };
+$('#btnNext').onclick = () => { pagina++; abierto = null; cargarLeads().catch(alFallar); };
+
+$('#btnBarrer').onclick = () => {
+  const ciudad = $('#bCiudad').value.trim();
+  if (!ciudad) return avisar('Falta la ciudad', 'error');
+  const presupuesto = parseInt($('#bPresupuesto').value, 10);
+  if (!(presupuesto >= 1)) return avisar('El presupuesto tiene que ser de al menos un pedido', 'error');
+  largarBarrido(ciudad, presupuesto, rubrosElegidos(), filtrosBarrido(), modoBarrido());
+};
+for (const r of document.querySelectorAll('input[name="bModo"]')) r.onchange = pintarModoBarrido;
+pintarModoBarrido();
+$('#bFiltrosCaja').onchange = contarFiltros;
+$('#bPresupuesto').oninput = () => { $('#bPresupuesto').dataset.tocado = '1'; };
+$('#bRubros').onchange = contarRubros;
+$('#bCiudad').onchange = () => { if (ultimoBarrido) pintarFormularioBarrido(ultimoBarrido); };
+$('#btnRubrosNinguno').onclick = () => {
+  for (const x of document.querySelectorAll('#bRubros input')) x.checked = false;
+  contarRubros();
+};
+
+// ---------------------------------------------------------------- arranque
+
+// Mientras trabaja se refresca seguido, para que se vea el avance; cuando está
+// esperando, cada 20s alcanza y de paso no se le pega a Supabase al pedo. Sólo
+// en Inicio: en las otras páginas los datos no cambian solos y refrescar sería
+// pedirle a Supabase una consulta que nadie está mirando.
+let intervalo = null;
+function ajustarRefresco() {
+  clearInterval(intervalo);
+  // En Acciones lo único que se mueve solo es la acción que está corriendo, y
+  // sólo mientras corre. Con nada corriendo la pantalla se queda quieta: no hay
+  // nada que refrescar y sería pegarle a Supabase al pedo.
+  if (paginaActual() === 'acciones') {
+    if (corriendoAhora) intervalo = setInterval(seguirCorrida, 2000);
+    return;
+  }
+  // En Barrido, lo mismo: sólo se pregunta mientras hay un barrido corriendo.
+  if (paginaActual() === 'barrido') {
+    if (barriendoAhora) intervalo = setInterval(seguirBarrido, 2000);
+    return;
+  }
+  if (paginaActual() !== 'inicio') return;
+  const ocupado = ultimoResumen && ultimoResumen.actividad && ultimoResumen.actividad.ocupado;
+  // Con la base caída se reintenta más espaciado: el cartel ya está puesto y
+  // machacar cada 6s no lo va a levantar antes.
+  const cada = !hayBase() ? 30000 : ocupado ? 6000 : 20000;
+  intervalo = setInterval(() => cargarResumen().then(ajustarRefresco), cada);
+}
+
+cargarResumen().finally(cargarPagina);
+</script>
+</body>
+</html>

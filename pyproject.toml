@@ -1,0 +1,69 @@
+[project]
+name = "leadhunter"
+version = "0.1.0"
+description = "Encuentra negocios de una ciudad sin página web y arma una base de prospectos con sus contactos."
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["leads", "prospeccion", "google-places", "scraping", "argentina"]
+classifiers = [
+    "Programming Language :: Python :: 3.13",
+    "License :: OSI Approved :: MIT License",
+    "Natural Language :: Spanish",
+]
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    # Base de datos
+    "sqlalchemy>=2.0.36",
+    "psycopg[binary]>=3.2.3",
+    "alembic>=1.14.0",
+    # Config
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.7.0",
+    # HTTP / parsing
+    "httpx>=0.28.0",
+    "beautifulsoup4>=4.12.3",
+    "lxml>=5.3.0",
+    # Teléfonos
+    "phonenumbers>=8.13.50",
+    # CLI
+    "typer>=0.15.1",
+    "rich>=13.9.4",
+    "duckdb>=1.5.5",
+    "fastapi>=0.141.1",
+    "uvicorn[standard]>=0.52.0",
+]
+
+[project.scripts]
+leadhunter = "leadhunter.cli:app"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.1",
+    "pytest>=8.3.4",
+    "pytest-asyncio>=0.25.0",
+    "respx>=0.22.0",
+]
+
+[project.urls]
+Documentation = "https://github.com/TomasCerdeyra/leadhunter/tree/main/docs"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+# E741: `l` for a lead is used everywhere. E501: long Spanish texts read better whole.
+ignore = ["E741", "E501"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["leadhunter"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

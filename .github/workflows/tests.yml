@@ -1,0 +1,20 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Lint
+        run: uvx ruff check . && uvx ruff format --check .
+      - name: Tests
+        # The tests run on in-memory SQLite and never touch the network.
+        run: uv run pytest -q
+        env:
+          DATABASE_URL: "sqlite://"

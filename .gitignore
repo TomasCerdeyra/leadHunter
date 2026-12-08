@@ -1,0 +1,33 @@
+# Secretos — NUNCA commitear
+.env
+*.key
+
+# Python
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Datos y logs locales
+*.db
+*.sqlite3
+logs/
+.pytest_cache/
+
+# Herramientas locales
+.codegraph/
+.atl/
+
+# macOS
+.DS_Store
+
+# Datos de cada instalación (el programa los crea solo)
+objetivos.json
+
+# Configuración local de herramientas
+.claude/

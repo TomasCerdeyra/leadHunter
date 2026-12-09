@@ -32,7 +32,8 @@ from ..db import (
     tamanio_base_mb,
 )
 from ..logging_setup import get_logger
-from ..models import ESCALA_VITALIDAD, Ajuste, Diagnostico, EstadoLead, Lead, Visto
+from ..models import ESCALA_VITALIDAD, Ajuste, Contacto, Diagnostico, EstadoLead, Lead, Visto
+from ..prospeccion.etiquetas import etiqueta_rubro
 from .estado_base import BaseCaida, base, como_dict
 
 log = get_logger(__name__)
@@ -479,6 +480,9 @@ def crear_app() -> FastAPI:
             w.append(Lead.nombre.ilike(f"%{busca.strip()}%"))
         if contacto == "whatsapp":
             w.append(Lead.contacto_id.is_not(None))
+        elif contacto == "celular":
+            # A number we know is a mobile: WhatsApp works on it.
+            w.append(Lead.contacto_id.in_(select(Contacto.id).where(Contacto.es_movil.is_(True))))
         elif contacto == "email":
             w.append(Lead.contacto_email_id.is_not(None))
         elif contacto == "solo_email":
@@ -550,6 +554,7 @@ def crear_app() -> FastAPI:
                         "nombre": l.nombre,
                         "direccion": l.direccion,
                         "rubro": l.rubro,
+                        "rubro_etiqueta": etiqueta_rubro(l.rubro),
                         "ciudad": l.ciudad,
                         "estado": str(l.estado),
                         "diagnostico": str(l.diagnostico) if l.diagnostico else None,
@@ -618,10 +623,9 @@ def crear_app() -> FastAPI:
             "rubros": [
                 {
                     "valor": r,
-                    # Los rubros del catálogo tienen nombre en castellano; los
-                    # que salieron del barrido se muestran con su categoría
-                    # cruda, que es más honesto que inventarles una traducción.
-                    "etiqueta": RUBROS[r].etiqueta if r in RUBROS else r.replace("_", " "),
+                    # Catalog rubros have their own name; Google types go
+                    # through a fixed translation table (`etiquetas.py`).
+                    "etiqueta": etiqueta_rubro(r),
                     "n": n,
                     "propio": r in RUBROS,
                 }
@@ -657,6 +661,7 @@ def crear_app() -> FastAPI:
 
         def fila(f) -> dict:
             d = {c: getattr(f, c) for c in columnas}
+            d["etiqueta"] = etiqueta_rubro(f.rubro)
             # None y no 0 cuando no hay nada auditado: el panel lo pinta "—".
             d["pct"] = None if f.pct_sin_web_propia is None else round(f.pct_sin_web_propia, 1)
             return d

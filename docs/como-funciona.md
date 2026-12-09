@@ -19,7 +19,7 @@ flowchart LR
 
 ## 1. Buscar los negocios
 
-Vos elegís la ciudad y cuántos pedidos gastar, desde la sección **Barrido** del panel.
+Vos elegís la ciudad y cuántos pedidos gastar, desde la sección **Barrer** del panel.
 
 LeadHunter divide la ciudad en una cuadrícula y le pide a Google los negocios de cada cuadrado, **empezando por el centro**. Cada pedido trae como máximo 20 negocios. Si un cuadrado vuelve lleno, probablemente hay más, así que lo parte en 4 y vuelve a preguntar.
 
@@ -35,7 +35,7 @@ Así, el centro (donde hay muchos negocios) se mira en detalle, y las afueras (d
 
 Lo que **nunca** va a comprar una página a un freelance (hoteles, escuelas, bancos, iglesias, oficinas públicas, fábricas) se excluye en el mismo pedido.
 
-**Si se cortan los pedidos**, los cuadrados que faltan quedan guardados. **Retomar** sigue desde ahí, sin volver a pagar lo ya buscado.
+**Si se cortan los pedidos**, los cuadrados que faltan quedan guardados. **Seguir** continúa desde ahí, sin volver a pagar lo ya buscado.
 
 Hay un segundo modo, **Por rubros**, que busca por texto ("gimnasio", "peluquería"). Sirve para algo puntual, pero se pierde muchos negocios: Google tiene a muchos comercios chicos cargados como "tienda" o "servicio" a secas.
 

@@ -45,7 +45,7 @@ Todos se corren con `uv run leadhunter <comando>`. Para ver las opciones de cada
 | `ubicar-ciudades` | Ubica las ciudades del catálogo en el mapa, para sugerirlas por cercanía |
 | `comparar` | Compara qué fuente de datos trae más negocios con contacto |
 
-Los de mantenimiento también tienen su botón en el panel, en **Acciones de una vez**, con un modo de prueba que no toca nada.
+`purgar` y `rediagnosticar-web-vieja` también tienen su botón en el panel, en **Mantenimiento** (el engranaje ⚙), con un modo de prueba que no toca nada.
 
 ## Para desarrollar
 

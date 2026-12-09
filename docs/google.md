@@ -56,7 +56,7 @@ En tu archivo `.env`:
 GOOGLE_MAPS_API_KEY=AIza...
 ```
 
-Reiniciá el servicio. En el panel, la sección **Barrido** ya debería dejarte barrer.
+Reiniciá el servicio. En el panel, la sección **Barrer** ya debería dejarte barrer.
 
 ## Un tope extra, del lado de Google (opcional)
 

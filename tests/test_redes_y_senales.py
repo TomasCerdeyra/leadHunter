@@ -2,8 +2,6 @@
 in the panel form (S4) and the owner signals per rubro in Rendimiento (S5).
 """
 
-import re
-
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -156,12 +154,10 @@ def test_los_campos_que_ya_traian_los_leads_siguen_iguales(cliente):
     assert l["diagnostico"] == "SOLO_REDES"
 
 
-def test_la_grilla_tiene_las_columnas_instagram_y_facebook(cliente):
+def test_cada_prospecto_tiene_botones_de_instagram_y_facebook(cliente):
     html = cliente.get("/").text
-    cabecera = re.search(r'<table id="tablaLeads">.*?</thead>', html, re.S).group(0)
-    assert "<th>Instagram</th>" in cabecera
-    assert "<th>Facebook</th>" in cabecera
-    assert "red_instagram" in html and "red_facebook" in html
+    assert "l.red_instagram" in html and "l.red_facebook" in html
+    assert 'title="Instagram' in html and 'title="Facebook"' in html
 
 
 # --- S4: the sweep filters in the form ---------------------------------------
@@ -324,11 +320,10 @@ def test_el_tablero_de_rendimiento_sigue_igual(cliente):
     ]
 
 
-def test_la_pagina_de_rendimiento_tiene_la_tabla_de_senales(cliente):
+def test_el_analisis_muestra_los_rubros_sin_web(cliente):
     html = cliente.get("/").text
-    assert "Señales de dueño por rubro" in html
-    assert 'id="tablaSenales"' in html
-    assert "senales_por_rubro" in html
+    assert 'id="pg-analisis"' in html
+    assert "/api/informe" in html and "sin_web_propia" in html
 
 
 # --- The grid shows the phone whatever the audit decided ---------------------

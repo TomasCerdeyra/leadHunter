@@ -21,6 +21,14 @@ Instalá uv siguiendo [su guía oficial](https://docs.astral.sh/uv/getting-start
 curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
+En Windows, abrí **PowerShell** y pegá:
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+Cerrá y volvé a abrir PowerShell para que reconozca el comando `uv`. En Windows también necesitás [Git](https://git-scm.com/download/win) para bajar el proyecto.
+
 No hace falta instalar Python aparte: uv baja la versión correcta solo.
 
 ## 2. Bajar el proyecto
@@ -48,6 +56,8 @@ El archivo `.env` guarda tu configuración y tus claves. Se crea copiando el eje
 ```bash
 cp .env.example .env
 ```
+
+En Windows: `copy .env.example .env`.
 
 Abrilo con cualquier editor de texto y completá:
 
@@ -87,6 +97,6 @@ Sin contraseña, el programa no arranca abierto a la red: es a propósito.
 | `Falta DATABASE_URL` | No hay `.env` o le falta esa línea | Volvé al paso 5 |
 | `tenant/user ... not found` o la base no responde | Supabase pausó el proyecto por inactividad (pasa en el plan gratis tras una semana sin uso) | Entrá a [supabase.com](https://supabase.com), abrí el proyecto y tocá **Restore** |
 | `password authentication failed` | La contraseña de la base está mal | En Supabase: Project Settings → Database → Reset database password, y actualizá `.env` |
-| El formulario de Barrido dice que no puede barrer | Falta `GOOGLE_MAPS_API_KEY` | Volvé al paso 4 |
+| La página Barrer dice que no puede barrer | Falta `GOOGLE_MAPS_API_KEY` | Volvé al paso 4 |
 | Google contesta `REQUEST_DENIED` o 403 | La API no está habilitada o la clave está restringida a otra API | Revisá los pasos 3 y 4 de [docs/google.md](google.md) |
 | `address already in use` | Ya hay un LeadHunter corriendo en ese puerto | Cerrá el otro, o cambiá `PANEL_PUERTO` |

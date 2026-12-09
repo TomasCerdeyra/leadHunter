@@ -208,7 +208,9 @@ def _coordenadas() -> dict[str, tuple[float, float]]:
         return _COORDS
 
     if ARCHIVO_COORDS.exists():
-        _COORDS = {k: tuple(v) for k, v in json.loads(ARCHIVO_COORDS.read_text()).items()}
+        _COORDS = {
+            k: tuple(v) for k, v in json.loads(ARCHIVO_COORDS.read_text(encoding="utf-8")).items()
+        }
     else:
         _COORDS = {}
     return _COORDS

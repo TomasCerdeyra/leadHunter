@@ -407,7 +407,7 @@ def test_el_panel_marca_los_web_vieja_como_remodelacion(cliente):
     html = cliente.get("/").text
 
     assert 'value="WEB_VIEJA"' in html, "tiene que poder filtrarse"
-    assert ">remodelación</span>" in html
+    assert "Web vieja (remodelación)" in html
 
 
 def test_cada_pagina_de_la_navegacion_tiene_su_seccion(cliente):
@@ -420,10 +420,10 @@ def test_cada_pagina_de_la_navegacion_tiene_su_seccion(cliente):
     import re
 
     html = cliente.get("/").text
-    paginas = re.search(r"const PAGINAS = \{(.*?)\n\};", html, re.S).group(1)
+    paginas = re.search(r"const PAGINAS = \{(.*?)\r?\n\};", html, re.S).group(1)
     claves = re.findall(r"^  (\w+): \{", paginas, re.M)
 
-    assert "inicio" in claves and "acciones" in claves
+    assert claves == ["prospectos", "barrido", "analisis", "mantenimiento"]
     for clave in claves:
         assert f'id="pg-{clave}"' in html, f"la página {clave} no tiene sección"
 
@@ -433,3 +433,46 @@ def test_el_cartel_de_base_caida_es_uno_solo(cliente):
     mismo son la otra forma de no decir nada."""
     html = cliente.get("/").text
     assert html.count('id="cartelBase"') == 1
+
+
+# --- Panel nuevo: celulares y rubros en castellano --------------------------
+
+
+def test_los_leads_se_pueden_filtrar_por_celular(cliente):
+    with db.sesion() as s:
+        _lead(s).contacto = Contacto(telefono_e164="+5493329568123", es_movil=True)
+        _lead(s, place_id="pid-2", nombre="Fijo").contacto = Contacto(
+            telefono_e164="+543329438123", es_movil=False
+        )
+        _lead(s, place_id="pid-3", nombre="Sin teléfono")
+
+    d = cliente.get("/api/leads", params={"contacto": "celular"}).json()
+    assert d["total"] == 1
+    assert d["items"][0]["nombre"] == "Full Gym"
+
+
+def test_los_leads_traen_el_rubro_en_castellano(cliente):
+    with db.sesion() as s:
+        _lead(s, rubro="locksmith")
+        _lead(s, place_id="pid-2", rubro="gimnasio")
+
+    etiquetas = {i["rubro"]: i["rubro_etiqueta"] for i in cliente.get("/api/leads").json()["items"]}
+    assert etiquetas == {"locksmith": "Cerrajería", "gimnasio": "Gimnasios"}
+
+
+def test_las_facetas_traducen_los_tipos_de_google(cliente):
+    with db.sesion() as s:
+        _lead(s, rubro="auto_parts_store")
+        _lead(s, place_id="pid-2", rubro="tipo_que_nadie_tradujo")
+
+    rubros = {r["valor"]: r["etiqueta"] for r in cliente.get("/api/facetas").json()["rubros"]}
+    assert rubros["auto_parts_store"] == "Repuestos de autos"
+    assert rubros["tipo_que_nadie_tradujo"] == "tipo que nadie tradujo"
+
+
+def test_el_informe_trae_el_rubro_en_castellano(cliente):
+    with db.sesion() as s:
+        _lead(s, rubro="brewpub", diagnostico=Diagnostico.SIN_WEB)
+
+    filas = cliente.get("/api/informe", params={"ciudad": "La Plata", "minimo": 1}).json()["filas"]
+    assert filas[0]["etiqueta"] == "Cervecería"

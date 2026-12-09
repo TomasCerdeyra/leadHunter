@@ -1,5 +1,7 @@
 # LeadHunter
 
+[![tests](https://github.com/TomasCerdeyra/leadhunter/actions/workflows/tests.yml/badge.svg)](https://github.com/TomasCerdeyra/leadhunter/actions/workflows/tests.yml)
+
 Encuentra **negocios de una ciudad que no tienen página web** (o la tienen rota o vieja) y arma una base de datos con su teléfono, email y redes.
 
 Le das una ciudad, LeadHunter la recorre con Google Maps, revisa la web de cada negocio y te deja una lista ordenada de los mejores prospectos para ofrecerles una página.
@@ -19,7 +21,7 @@ flowchart LR
 
 | | Para qué | Costo |
 |---|---|---|
-| **Python 3.13** y **[uv](https://docs.astral.sh/uv/)** | Correr el programa | Gratis |
+| **[uv](https://docs.astral.sh/uv/)** | Instalar y correr el programa (baja Python 3.13 solo) | Gratis |
 | Una cuenta de **Google Cloud** | Buscar los negocios (Places API) | 1.000 pedidos por mes gratis |
 
 ## Instalación en 5 pasos
@@ -77,7 +79,7 @@ En el mismo cartel podés elegir el **país donde buscás**. Es opcional: con «
 
 ### 2. Barrer una ciudad
 
-En **Barrer**, escribí la ciudad (por ejemplo `San Pedro, Buenos Aires`), cuántos pedidos a Google querés gastar, y tocá **Barrer**. Escribí el nombre completo de la ciudad y apretá Enter para ver los lugares que coinciden. Si hay varios lugares con ese nombre, te muestra las opciones con su provincia y su país para que elijas el correcto. Funciona en cualquier país, sin configurar nada. Cuando termina, LeadHunter revisa solo la web de cada negocio nuevo.
+En **Barrer**, escribí el nombre completo de la ciudad (por ejemplo `San Pedro`) y apretá Enter. Te muestra los lugares con ese nombre, con su provincia y su país, para que elijas el correcto. Después poné cuántos pedidos a Google querés gastar y tocá **Barrer**. Funciona en cualquier país, sin configurar nada. Cuando termina, LeadHunter revisa solo la web de cada negocio nuevo.
 
 Si los pedidos se terminan antes, la ciudad queda **en curso**: **Seguir** continúa desde donde quedó, sin volver a pagar lo ya buscado.
 
@@ -95,11 +97,24 @@ Con **Solo con celular** quedan los que tienen un número al que se puede escrib
 
 ![Análisis de rubros sin página web](docs/img/analisis.png)
 
-### También desde el celular
+## Para desarrollar
 
-El panel se adapta al teléfono. Para abrirlo desde otro dispositivo, mirá [Ver el panel desde el celular](docs/instalacion.md#ver-el-panel-desde-el-celular).
+```bash
+uv sync                                        # dependencias, también las de desarrollo
+uv run pytest -q                               # tests: ninguno usa internet
+uvx ruff check . && uvx ruff format --check .  # estilo
+```
 
-<img src="docs/img/celular.png" alt="Panel en el celular" width="300">
+| Carpeta | Qué tiene |
+|---|---|
+| `leadhunter/prospeccion/` | La búsqueda en Google Maps: el barrido por cuadrícula y los rubros |
+| `leadhunter/auditoria/` | La revisión de cada web y la lectura de teléfonos |
+| `leadhunter/web/` | El panel: FastAPI y una sola página HTML |
+| `leadhunter/cli.py` | Los comandos de la terminal |
+| `migrations/` | Los cambios de la base, con Alembic |
+| `tests/` | Las pruebas, con pytest. Las llamadas a internet están simuladas |
+
+Las pruebas corren en Linux, Windows y Mac en cada subida. Cómo funciona por dentro: [docs/como-funciona.md](docs/como-funciona.md).
 
 ## Documentación
 

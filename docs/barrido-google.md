@@ -16,13 +16,8 @@ por rubro:
   llegar al tope significa que quedaron negocios afuera.
 - **Primero el centro**, que es donde más negocios hay por pedido.
 - El rubro de cada lead es su tipo de Google, traducido con el catálogo.
-  Ojo: en San Pedro el 29% vino con un tipo genérico ("Comercio", "Servicios",
-  "Lugar de interés") y 8 de cada 10 de esos no traen ningún tipo específico.
-  Ahí la única pista es el nombre; con raíces de palabras se ubica un tercio
-  (95 de 307), el resto son nombres sin pista ("Casa Botta", nombres propios).
-
-Es la misma lección que ya había dejado Overture (ver `clasificador.py`):
-buscar rubro por rubro ve una fracción de los negocios que sirven.
+  En San Pedro el 29% vino con un tipo genérico ("Comercio", "Servicios");
+  ahí el rubro se deduce del nombre cuando se puede.
 
 ## Lo que se midió
 
@@ -92,9 +87,8 @@ financieras, escuelas y lugares sin tipo. Esos van a la lista de exclusión.
   `DISTANCE`.
 - Sin tipos y ordenado por popularidad, Nearby devuelve plazas, hospitales y
   hoteles (probado en Baradero el 27/11: ningún cliente en 20).
-- Los tipos válidos son los de la Tabla A (`prospeccion/tipos_google.py`).
-  `optician`, `accounting`, `pilates_studio`, `psychologist`, `travel_agency` y
-  `place_of_worship` no están en la copia del 27/11/2026.
+- Los tipos válidos son los de la Tabla A de Google. Algunos que parecen obvios,
+  como `optician` o `psychologist`, no existen.
 
 Fuentes: [Nearby Search (New)](https://developers.google.com/maps/documentation/places/web-service/nearby-search),
 [Text Search (New)](https://developers.google.com/maps/documentation/places/web-service/text-search),
@@ -111,12 +105,4 @@ agregando puntos a mitad de radio:
 
 La alternativa de "bajar todo" es un dataset abierto como Overture, pero en
 Argentina viene con baja confianza (un análisis de 2024 da 0,4% de lugares con
-confianza alta) y con los Facebook numéricos que ya inflaron `SOLO_REDES`.
-
-## Errores que no hay que repetir
-
-- **Un script de prueba que importa otro script de prueba lo vuelve a correr**
-  si ese no tiene `if __name__ == "__main__"`. Así se gastaron 9 pedidos de más.
-- **Los pedidos hechos por fuera del barrido no los cuenta la cuota de la app.**
-  Una prueba a mano gasta del mismo free tier de 1.000 sin que el tope de 900 se
-  entere.
+confianza alta).

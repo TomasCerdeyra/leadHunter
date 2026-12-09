@@ -102,12 +102,9 @@ Un negocio que Google marca como **cerrado** no pasa de 10.
 
 En el panel: **70+** son buenos, **80+** muy buenos y **90+** los mejores para llamar primero.
 
-## Los teléfonos argentinos
+## Los teléfonos
 
-Google suele escribir los celulares **sin el 9** (`+54 3329 56-8123` en vez de `+54 9 3329 56-8123`), y así no se distinguen de un fijo. LeadHunter los reconoce así:
-
-- En las ciudades con característica de **4 cifras** (como 3329 para San Pedro y Baradero), los fijos tienen 6 cifras y **empiezan con 4**. Cualquier otro es celular, y se le agrega el 9.
-- En las de 2 o 3 cifras (Buenos Aires, La Plata) no se puede saber. Igual el link de WhatsApp prueba como celular.
+Los números se leen con las reglas del país de la ciudad, con phonenumbers (la librería de Google). Así se distingue un celular de un fijo. En Argentina, además, se agrega el 9 que Google suele omitir en los celulares.
 
 ## Lo que queda corriendo
 
@@ -124,7 +121,7 @@ flowchart LR
 **Los frenos:**
 
 - Tope de pedidos a Google por día (200) y por mes (900). Se cambian en **Configuración** (⚙).
-- Al 90 % del espacio de la base, no larga barridos nuevos.
+- Con Supabase, al 90 % de los 500 MB del plan gratis no larga barridos nuevos.
 - Un barrido por vez.
 
 ## Con qué está hecho

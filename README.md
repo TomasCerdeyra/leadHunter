@@ -2,6 +2,8 @@
 
 [![tests](https://github.com/TomasCerdeyra/leadhunter/actions/workflows/tests.yml/badge.svg)](https://github.com/TomasCerdeyra/leadhunter/actions/workflows/tests.yml)
 
+<sub>**EN:** finds local businesses with no website through Google Places, checks their sites and ranks them as sales leads. Docs in Spanish.</sub>
+
 Encuentra **negocios de una ciudad que no tienen página web** (o la tienen rota o vieja) y arma una base de datos con su teléfono, email y redes.
 
 Le das una ciudad, LeadHunter la recorre con Google Maps, revisa la web de cada negocio y te deja una lista ordenada de los mejores prospectos para ofrecerles una página.
@@ -13,7 +15,7 @@ flowchart LR
     C --> D["📋 Base de prospectos<br/>con teléfono, email y puntaje"]
 ```
 
-![Lista de prospectos en el panel](docs/img/prospectos.png)
+![Elegir la ciudad y ver los prospectos en el panel](docs/img/demo.gif)
 
 <sub>Las capturas usan negocios inventados.</sub>
 
@@ -90,6 +92,8 @@ Si los pedidos se terminan antes, la ciudad queda **en curso**: **Seguir** conti
 En **Prospectos** están los negocios ordenados por puntaje: los de arriba son los que más necesitan una web y son más fáciles de contactar. Cada uno tiene botones para escribirle por WhatsApp o abrir su Instagram, y si lo tocás ves su ficha completa.
 
 Con **Solo con celular** quedan los que tienen un número al que se puede escribir por WhatsApp.
+
+![Lista de prospectos en el panel](docs/img/prospectos.png)
 
 ### 4. Ver qué rubros conviene
 

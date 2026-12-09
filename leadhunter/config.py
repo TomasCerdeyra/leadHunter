@@ -72,10 +72,6 @@ class Config(BaseSettings):
     # --- Negocio ---
     pais: str = "AR"
 
-    # Los ToS de Google Maps Platform prohíben cachear su contenido más de 30
-    # días (el place_id es la excepción, ese se puede guardar para siempre).
-    dias_retencion_datos_google: int = 30
-
     @field_validator("database_url")
     @classmethod
     def _driver_psycopg(cls, v: str) -> str:

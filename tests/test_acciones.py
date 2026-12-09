@@ -10,7 +10,6 @@ import sqlite3
 import threading
 import time
 from dataclasses import replace
-from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -20,7 +19,7 @@ from sqlalchemy.pool import StaticPool
 
 from leadhunter import db, orquestador
 from leadhunter import objetivos as objetivos_mod
-from leadhunter.models import Base, Diagnostico, EstadoLead, Fuente, Lead, ahora
+from leadhunter.models import Base, Diagnostico, EstadoLead, Fuente, Lead
 from leadhunter.objetivos import Objetivo
 from leadhunter.web import acciones as acciones_mod
 from leadhunter.web import crear_app
@@ -112,7 +111,7 @@ def _esperar_a_que_termine(cliente, segundos: float = 10) -> dict:
 def test_una_accion_larga_no_bloquea_el_request(cliente, accion_lenta):
     """Contesta enseguida y el progreso se pregunta aparte.
 
-    `purgar` y los dos `rediagnosticar` tardan minutos: sostener el request todo
+    Los `rediagnosticar` tardan minutos: sostener el request todo
     ese rato deja al navegador con la rueda girando y se corta con cualquier
     proxy en el medio.
     """
@@ -169,46 +168,45 @@ def test_el_error_de_una_accion_queda_a_la_vista(cliente, monkeypatch):
 # --- El simulacro no escribe ----------------------------------------------
 
 
-def _descartado(s) -> Lead:
-    """Un descartado viejo: lo que `purgar` deja en esqueleto."""
+def _solo_redes_sin_perfil(s) -> Lead:
+    """SOLO_REDES only because of a numeric Facebook: `rediagnosticar` fixes it."""
     lead = Lead(
         fuente=Fuente.OVERTURE,
-        place_id="pid-viejo",
+        place_id="pid-solo-redes",
         nombre="Kiosco Don José",
         rubro="kiosco",
         ciudad="La Plata",
-        estado=EstadoLead.SIN_CONTACTO,
-        diagnostico=Diagnostico.WEB_OK,
-        actualizado_en=ahora() - timedelta(days=30),
+        estado=EstadoLead.AUDITADO,
+        diagnostico=Diagnostico.SOLO_REDES,
+        prioridad=10,
+        detalle_diagnostico={"redes": {"facebook": "https://facebook.com/100012345678"}},
     )
     s.add(lead)
     return lead
 
 
-def test_el_simulacro_cuenta_y_no_borra(cliente):
+def test_el_simulacro_cuenta_y_no_cambia_nada(cliente):
     with db.sesion() as s:
-        _descartado(s)
+        _solo_redes_sin_perfil(s)
 
-    cliente.post("/api/acciones/purgar", json={"simulacro": True})
+    cliente.post("/api/acciones/rediagnosticar", json={"simulacro": True})
     estado = _esperar_a_que_termine(cliente)
 
     assert estado["simulacro"] is True
-    assert "1 descartados compactados" in estado["resultado"]["titulo"]
+    assert "1 pasaron a SIN_WEB" in estado["resultado"]["titulo"]
     with db.sesion() as s:
-        assert s.scalar(select(Lead)).nombre == "Kiosco Don José", "el simulacro no toca nada"
+        assert s.scalar(select(Lead)).diagnostico is Diagnostico.SOLO_REDES
 
 
-def test_en_serio_si_borra(cliente):
+def test_en_serio_si_cambia(cliente):
     with db.sesion() as s:
-        _descartado(s)
+        _solo_redes_sin_perfil(s)
 
-    cliente.post("/api/acciones/purgar", json={"simulacro": False})
+    cliente.post("/api/acciones/rediagnosticar", json={"simulacro": False})
     _esperar_a_que_termine(cliente)
 
     with db.sesion() as s:
-        lead = s.scalar(select(Lead))
-        assert lead.nombre is None
-        assert lead.place_id == "pid-viejo", "el place_id se conserva siempre"
+        assert s.scalar(select(Lead)).diagnostico is Diagnostico.SIN_WEB
 
 
 # --- Lo que no se puede correr ahora --------------------------------------
@@ -245,15 +243,15 @@ def test_con_la_base_caida_el_catalogo_se_ve_igual(sin_base):
     d = sin_base.get("/api/acciones").json()
 
     assert d["base"]["disponible"] is False
-    purgar = next(a for a in d["acciones"] if a["clave"] == "purgar")
-    assert purgar["disponible"] is False
-    assert "base" in purgar["motivo"].lower()
+    rediagnosticar = next(a for a in d["acciones"] if a["clave"] == "rediagnosticar")
+    assert rediagnosticar["disponible"] is False
+    assert "base" in rediagnosticar["motivo"].lower()
     # El catálogo entero se sigue viendo, aunque no se pueda correr.
-    assert {"purgar", "censo", "salud"} <= {a["clave"] for a in d["acciones"]}
+    assert {"rediagnosticar", "censo", "salud"} <= {a["clave"] for a in d["acciones"]}
 
 
 def test_con_la_base_caida_largar_una_accion_avisa_y_no_arranca(sin_base):
-    r = sin_base.post("/api/acciones/purgar", json={"simulacro": True})
+    r = sin_base.post("/api/acciones/rediagnosticar", json={"simulacro": True})
 
     assert r.status_code == 503
     assert r.json()["error"] == "base_caida"

@@ -139,28 +139,6 @@ def test_estado_por_defecto_es_nuevo(s: Session):
 # --- Retención de datos de Google (ToS: 30 días) --------------------------
 
 
-def test_datos_de_overpass_nunca_vencen(s: Session):
-    """OSM es ODbL, se puede guardar para siempre. Sólo caduca lo de Google."""
-    from datetime import UTC, datetime, timedelta
-
-    lead = _lead(
-        fuente=Fuente.OVERPASS,
-        datos_refrescados_en=datetime.now(UTC) - timedelta(days=400),
-    )
-    assert not lead.datos_vencidos
-
-
-def test_datos_de_google_vencen_a_los_30_dias(s: Session):
-    from datetime import UTC, datetime, timedelta
-
-    reciente = _lead(
-        fuente=Fuente.GOOGLE, datos_refrescados_en=datetime.now(UTC) - timedelta(days=29)
-    )
-    viejo = _lead(fuente=Fuente.GOOGLE, datos_refrescados_en=datetime.now(UTC) - timedelta(days=31))
-    assert not reciente.datos_vencidos
-    assert viejo.datos_vencidos
-
-
 # --- Cuota de API ---------------------------------------------------------
 
 

@@ -42,7 +42,7 @@ def ahora() -> datetime:
 # JSONB en Postgres, JSON común en SQLite (para poder testear sin red).
 JSONFlexible = JSON().with_variant(JSONB, "postgresql")
 # Same, but None is SQL NULL instead of the JSON value 'null'. The Google data
-# uses it so "purged" is a plain IS NULL in both engines.
+# uses it so "emptied" is a plain IS NULL in both engines.
 JSONNulable = JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgresql")
 
 
@@ -293,9 +293,9 @@ class Lead(Base):
 
     Ojo con la retención: los campos marcados como "dato del proveedor" vienen de
     Google y sus ToS no permiten cachearlos más de 30 días (el place_id es la
-    excepción explícita, ese se puede guardar para siempre). Por eso existe
-    `datos_refrescados_en` y la purga manual (`leadhunter purgar`). Nuestro
-    diagnóstico y el estado del lead son datos propios y no caducan.
+    excepción explícita, ese se puede guardar para siempre). `datos_refrescados_en`
+    dice cuándo llegaron; borrarlos a tiempo queda a cargo de cada usuario en su
+    propia base. Nuestro diagnóstico y el estado del lead son datos propios.
     """
 
     __tablename__ = "leads"
@@ -399,7 +399,7 @@ class Lead(Base):
     datos_google: Mapped[dict | None] = mapped_column(JSONNulable, default=None)
 
     # Una fila por reseña. Se reemplazan enteras en cada barrido y se borran
-    # con la purga y con el lead.
+    # con el lead.
     resenas: Mapped[list["Resena"]] = relationship(
         back_populates="lead", cascade="all, delete-orphan"
     )
@@ -481,20 +481,13 @@ class Lead(Base):
         DateTime(timezone=True), default=ahora, onupdate=ahora
     )
 
-    @property
-    def datos_vencidos(self) -> bool:
-        """True si hay que refrescar o purgar por la regla de 30 días de Google."""
-        if self.fuente is not Fuente.GOOGLE or self.datos_refrescados_en is None:
-            return False
-        return (ahora() - self.datos_refrescados_en).days >= 30
-
     def __repr__(self) -> str:
         return f"<Lead {self.id} {self.nombre!r} {self.estado} {self.diagnostico}>"
 
 
 # Las columnas de `Lead` que salen de la ficha de Google Places, además de las
-# de siempre (nombre, dirección, teléfono, sitio). La purga de 30 días las vacía
-# y cada barrido las vuelve a escribir. `datos_google` (la respuesta cruda) va
+# de siempre (nombre, dirección, teléfono, sitio). Cada barrido las vuelve
+# a escribir. `datos_google` (la respuesta cruda) va
 # acá también.
 COLUMNAS_FICHA_GOOGLE = (
     "direccion_corta",

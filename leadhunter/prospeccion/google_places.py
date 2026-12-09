@@ -30,7 +30,7 @@ from datetime import UTC, date, datetime, timedelta
 import httpx
 
 from ..config import get_config
-from ..cuota import ControlDeCuota, CuotaAgotada
+from ..cuota import ControlDeCuota, CuotaAgotada, topes_google
 from ..logging_setup import get_logger
 from ..models import DIAS_ACTIVO, Vitalidad
 from . import rubros as catalogo
@@ -478,15 +478,16 @@ class ProveedorGooglePlaces(Proveedor):
             )
         # Cuota de *prospección*, separada de la de validación a propósito: ver
         # `leadhunter/cuota.py`. `limite_requests` es el tope de esta corrida.
+        diario, mensual = topes_google()
         self._cuota = ControlDeCuota(
             self.nombre,
-            c.google_cuota_diaria,
+            diario,
             limite_corrida=limite_requests,
-            variable_env="GOOGLE_CUOTA_DIARIA",
-            cuota_mensual=c.google_cuota_mensual,
-            variable_env_mensual="GOOGLE_CUOTA_MENSUAL",
+            variable_env="el tope por día en Configuración (⚙)",
+            cuota_mensual=mensual,
+            variable_env_mensual="el tope por mes en Configuración (⚙)",
         )
-        self._cuota_diaria = c.google_cuota_diaria
+        self._cuota_diaria = diario
         self._pais = c.pais
         self._lado_celda_m = lado_celda_m
         self._cliente = httpx.AsyncClient(

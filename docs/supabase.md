@@ -39,7 +39,7 @@ No hace falta crear tablas a mano: LeadHunter las crea solo la primera vez que a
 
 - **500 MB de espacio.** Alcanza para decenas de miles de negocios. LeadHunter frena los barridos nuevos al 90 % para no llenarla. El comando `uv run leadhunter salud` te dice cuánto ocupa.
 - **Se pausa tras una semana sin uso.** Si la base deja de responder, entrá a Supabase, abrí el proyecto y tocá **Restore**. Los datos no se pierden.
-- **Liberar espacio:** `uv run leadhunter purgar` borra los datos de Google vencidos (ver [aviso legal](aviso-legal.md)) y compacta los negocios descartados.
+- **Liberar espacio:** la base es tuya y la manejás vos, desde el panel de Supabase. Tené en cuenta lo que dice el [aviso legal](aviso-legal.md) sobre cuánto tiempo se pueden guardar los datos de Google.
 
 ## ¿Otra base PostgreSQL?
 

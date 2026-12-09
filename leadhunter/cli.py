@@ -36,9 +36,14 @@ def config() -> None:
     t.add_row("país", c.pais)
     t.add_row("base de datos", c.database_url.split("@")[-1])
     t.add_row("google api key", secreto(c.google_maps_api_key))
-    t.add_row("cuota diaria google", str(c.google_cuota_diaria))
-    t.add_row("cuota mensual google", str(c.google_cuota_mensual))
-    t.add_row("retención datos google (días)", str(c.dias_retencion_datos_google))
+    try:
+        from .cuota import topes_google
+
+        diario, mensual = topes_google()
+    except Exception:  # noqa: BLE001 - without the base, the .env is all there is
+        diario, mensual = c.google_cuota_diaria, c.google_cuota_mensual
+    t.add_row("cuota diaria google", str(diario))
+    t.add_row("cuota mensual google", str(mensual))
     consola.print(t)
 
 
@@ -340,37 +345,6 @@ def servicio() -> None:
 
     db.preparar_base()
     Servicio().correr()
-
-
-@app.command()
-def purgar(
-    dias_gracia: Annotated[
-        int, typer.Option(help="Días antes de compactar un lead descartado")
-    ] = 7,
-    dry_run: Annotated[
-        bool, typer.Option("--dry-run", help="Cuenta lo que borraría, no borra nada")
-    ] = False,
-) -> None:
-    """Libera espacio: purga datos de Google vencidos y compacta los descartados.
-
-    La purga vacía, pasados los 30 días, todo lo que vino de Google (nombre,
-    dirección, teléfono, web, la ficha completa y sus reseñas) y conserva el
-    place_id.
-
-    No corre solo: es manual a propósito (o desde la acción del panel).
-    """
-    from .retencion import compactar_descartados, purgar_datos_vencidos
-
-    n = purgar_datos_vencidos(dry_run=dry_run)
-    m = compactar_descartados(dias_gracia, dry_run=dry_run)
-    verbo = "se purgarían" if dry_run else "purgados"
-    consola.print(f"[green]{n} leads {verbo} por retención de Google[/]")
-    consola.print(
-        f"[green]{m} descartados {'se compactarían' if dry_run else 'compactados'}[/] "
-        "[dim](se conserva el place_id para no volver a procesarlos)[/]"
-    )
-    if dry_run:
-        consola.print("\n[yellow]Esto fue una simulación: no se tocó nada.[/]")
 
 
 @app.command()

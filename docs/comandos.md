@@ -39,13 +39,12 @@ Todos se corren con `uv run leadhunter <comando>`. Para ver las opciones de cada
 |---|---|
 | `config` | Muestra la configuración activa, sin mostrar las claves |
 | `salud` | Cuánto ocupa la base y cuánto espacio queda |
-| `purgar` | Borra los datos de Google de más de 30 días y compacta los descartados (`--dry-run` para contar sin borrar) |
 | `rediagnosticar` | Recalcula los `SOLO_REDES` si cambia el criterio (`--aplicar` para guardar) |
 | `rediagnosticar-web-vieja` | Busca webs viejas entre las que estaban OK (`--aplicar` para guardar) |
 | `reauditar-webs` | Vuelve a revisar las webs de los negocios guardados con el criterio actual (`--aplicar` para guardar; apagá el agente antes) |
 | `comparar` | Compara qué fuente de datos trae más negocios con contacto |
 
-`purgar` y `rediagnosticar-web-vieja` también tienen su botón en el panel, en **Mantenimiento** (el engranaje ⚙), con un modo de prueba que no toca nada.
+`rediagnosticar-web-vieja` también tiene su botón en el panel, al final de **Análisis**, con un modo de prueba que no toca nada.
 
 ## Para desarrollar
 

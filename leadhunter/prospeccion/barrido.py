@@ -87,24 +87,16 @@ def normalizar_parametros(
 
 def uso_de_google() -> dict:
     """Google requests used, cap and remaining, for today and this month."""
-    from ..cuota import consumo_del_mes
+    from ..cuota import consumo_del_mes, topes_google
     from ..db import consumo_hoy, sesion
 
-    c = get_config()
+    diario, mensual = topes_google()
     with sesion() as s:
         hoy = consumo_hoy(s, "google")
     mes = consumo_del_mes("google")
     return {
-        "mes": {
-            "usados": mes,
-            "tope": c.google_cuota_mensual,
-            "quedan": max(0, c.google_cuota_mensual - mes),
-        },
-        "hoy": {
-            "usados": hoy,
-            "tope": c.google_cuota_diaria,
-            "quedan": max(0, c.google_cuota_diaria - hoy),
-        },
+        "mes": {"usados": mes, "tope": mensual, "quedan": max(0, mensual - mes)},
+        "hoy": {"usados": hoy, "tope": diario, "quedan": max(0, diario - hoy)},
     }
 
 

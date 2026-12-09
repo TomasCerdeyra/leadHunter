@@ -435,7 +435,7 @@ def test_cada_pagina_de_la_navegacion_tiene_su_seccion(cliente):
     paginas = re.search(r"const PAGINAS = \{(.*?)\r?\n\};", html, re.S).group(1)
     claves = re.findall(r"^  (\w+): \{", paginas, re.M)
 
-    assert claves == ["prospectos", "barrido", "analisis", "mantenimiento"]
+    assert claves == ["prospectos", "barrido", "analisis"]
     for clave in claves:
         assert f'id="pg-{clave}"' in html, f"la página {clave} no tiene sección"
 
@@ -488,3 +488,13 @@ def test_el_informe_trae_el_rubro_en_castellano(cliente):
 
     filas = cliente.get("/api/informe", params={"ciudad": "La Plata", "minimo": 1}).json()["filas"]
     assert filas[0]["etiqueta"] == "Cervecería"
+
+
+def test_el_estado_del_programa_esta_en_analisis(cliente):
+    html = cliente.get("/").text
+    analisis = html[
+        html.index('id="pg-analisis"') : html.index("</section>", html.index('id="pg-analisis"'))
+    ]
+    assert 'id="mEstado"' in analisis
+    assert 'id="mRevision"' in analisis
+    assert "const ACCIONES_DEL_PANEL = ['rediagnosticar-web-vieja'];" in html

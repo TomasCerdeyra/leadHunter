@@ -11,12 +11,16 @@ Google cobra **por pedido**, no por negocio encontrado. Cada pedido trae hasta 2
 
 Para que no te llegue una factura sorpresa, LeadHunter tiene **dos topes** que frenan antes de cada pedido:
 
-| Tope | Valor por defecto | Variable en `.env` |
-|---|---|---|
-| Por día | 200 pedidos | `GOOGLE_CUOTA_DIARIA` |
-| Por mes | 900 pedidos | `GOOGLE_CUOTA_MENSUAL` |
+| Tope | Valor por defecto |
+|---|---|
+| Por día | 200 pedidos |
+| Por mes | 900 pedidos |
 
-Con los valores por defecto nunca pasás de los 1.000 gratis. Si los subís, el gasto es tu responsabilidad.
+Con los valores por defecto nunca pasás de los 1.000 gratis.
+
+**Para cambiarlos**, entrá a **Configuración** en el panel (el engranaje ⚙), en **Pedidos a Google**. Por ejemplo, para gastar los 1.000 gratis en un solo día, poné 1.000 por día y 1.000 por mes. Para pasar de 1.000 por mes, el panel te pide confirmar que sabés que Google lo va a cobrar. Ese gasto es tu responsabilidad. **Volver a lo recomendado** deja los valores por defecto.
+
+Los valores por defecto se pueden cambiar también en el `.env` (`GOOGLE_CUOTA_DIARIA` y `GOOGLE_CUOTA_MENSUAL`). Lo que guardes en el panel tiene prioridad.
 
 > **Como referencia:** barrer casi entera San Pedro (Buenos Aires, unos 50.000 habitantes) llevó 420 pedidos y trajo cerca de 1.500 negocios.
 

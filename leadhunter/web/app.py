@@ -17,7 +17,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, StrictBool, StrictInt
 from sqlalchemy import String, cast, func, literal, or_, select
 from sqlalchemy.orm import joinedload
 
@@ -64,6 +64,14 @@ class CambioObjetivo(BaseModel):
 class CambioEtapa(BaseModel):
     etapa: str
     pausada: bool
+
+
+class TopesGoogle(BaseModel):
+    # Strict: `true` is not 1, and "yes" is not an acceptance of a charge.
+    diario: StrictInt
+    mensual: StrictInt
+    # Required to go past Google's free tier: see `cuota.guardar_topes_google`.
+    acepto_cobro: StrictBool = False
 
 
 class LargarAccion(BaseModel):
@@ -809,6 +817,46 @@ def crear_app() -> FastAPI:
             except ValueError as e:
                 raise HTTPException(400, str(e)) from e
         return {"ok": True, "pausadas": sorted(pausadas)}
+
+    # ------------------------------------------------------- configuración
+
+    def _topes() -> dict:
+        from ..cuota import GRATIS_POR_MES, hay_topes_propios, topes_google
+
+        c = get_config()
+        diario, mensual = topes_google()
+        return {
+            "diario": diario,
+            "mensual": mensual,
+            "gratis_por_mes": GRATIS_POR_MES,
+            "paga": mensual > GRATIS_POR_MES,
+            "propios": hay_topes_propios(),
+            "recomendado": {"diario": c.google_cuota_diaria, "mensual": c.google_cuota_mensual},
+        }
+
+    @app.get("/api/config/google")
+    def ver_topes_google():
+        with base():
+            return _topes()
+
+    @app.post("/api/config/google")
+    def cambiar_topes_google(topes: TopesGoogle):
+        from ..cuota import guardar_topes_google
+
+        with base():
+            try:
+                guardar_topes_google(topes.diario, topes.mensual, topes.acepto_cobro)
+            except ValueError as e:
+                raise HTTPException(400, str(e)) from e
+            return _topes()
+
+    @app.delete("/api/config/google")
+    def recomendar_topes_google():
+        from ..cuota import borrar_topes_google
+
+        with base():
+            borrar_topes_google()
+            return _topes()
 
     # ------------------------------------------------------------- acciones
 

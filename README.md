@@ -58,7 +58,23 @@ Abrí **http://127.0.0.1:8777** en el navegador. La primera vez crea las tablas 
 
 ## Cómo se usa
 
-### 1. Barrer una ciudad
+### 1. Elegir cuántos pedidos a Google gastar
+
+La primera vez que abrís el panel aparece este cartel. Después lo abrís cuando quieras con el engranaje ⚙.
+
+> **Importante:** Google da **1.000 pedidos gratis por mes**. Pasado eso, cada pedido se cobra en tu cuenta de Google.
+
+LeadHunter viene con un tope de **200 pedidos por día y 900 por mes**, para que nunca pases de lo gratis. Lo podés cambiar ahí mismo:
+
+- **Gastar todo el mes en un día:** poné 1.000 por día y 1.000 por mes.
+- **Pasar de lo gratis:** subí el tope del mes. El panel te pide confirmar que sabés que Google lo va a cobrar.
+- **Volver a lo recomendado** deja otra vez 200 y 900.
+
+Como referencia, con 900 pedidos se encuentran unos **2.500 negocios**. Depende de la ciudad: donde hay más comercios juntos, cada pedido trae más.
+
+![Cartel para configurar los pedidos a Google](docs/img/configuracion.png)
+
+### 2. Barrer una ciudad
 
 En **Barrer**, escribí la ciudad (por ejemplo `San Pedro, Buenos Aires`), cuántos pedidos a Google querés gastar, y tocá **Barrer**. Cuando termina, LeadHunter revisa solo la web de cada negocio nuevo.
 
@@ -66,15 +82,15 @@ Si los pedidos se terminan antes, la ciudad queda **en curso**: **Seguir** conti
 
 ![Página para barrer una ciudad](docs/img/barrido.png)
 
-### 2. Ver los prospectos
+### 3. Ver los prospectos
 
 En **Prospectos** están los negocios ordenados por puntaje: los de arriba son los que más necesitan una web y son más fáciles de contactar. Cada uno tiene botones para escribirle por WhatsApp o abrir su Instagram, y si lo tocás ves su ficha completa.
 
 Con **Solo con celular** quedan los que tienen un número al que se puede escribir por WhatsApp.
 
-### 3. Ver qué rubros conviene
+### 4. Ver qué rubros conviene
 
-**Análisis** muestra, por ciudad, qué rubros tienen más negocios sin página web.
+**Análisis** muestra, por ciudad, qué rubros tienen más negocios sin página web. Al final está el estado del programa: la base, el agente y la revisión de webs.
 
 ![Análisis de rubros sin página web](docs/img/analisis.png)
 

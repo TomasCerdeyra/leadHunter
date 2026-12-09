@@ -9,11 +9,85 @@ from datetime import date
 
 from sqlalchemy import func, select
 
-from .db import consumo_hoy, registrar_uso, sesion
+from .config import get_config
+from .db import consumo_hoy, get_ajuste, registrar_uso, sesion
 from .logging_setup import get_logger
-from .models import UsoApi
+from .models import Ajuste, UsoApi
 
 log = get_logger(__name__)
+
+# Google's free tier for the SKU the sweeps use (phone and website are
+# Enterprise fields): 1,000 requests a month. Past that, every request is billed.
+GRATIS_POR_MES = 1000
+# A ceiling against typos: 100000 instead of 1000 is a four-figure bill.
+TOPE_MAXIMO = 100_000
+
+# The caps set from the panel live in `ajustes` and win over the `.env`: the
+# owner changes them without touching a file or restarting the service.
+AJUSTE_DIARIO = "google_cuota_diaria"
+AJUSTE_MENSUAL = "google_cuota_mensual"
+
+
+def _entero(crudo: str, por_defecto: int) -> int:
+    try:
+        valor = int(crudo)
+    except ValueError:
+        return por_defecto
+    return valor if valor > 0 else por_defecto
+
+
+def topes_google() -> tuple[int, int]:
+    """(daily, monthly) caps in force: the panel's if set, else the `.env`'s."""
+    c = get_config()
+    diario = _entero(get_ajuste(AJUSTE_DIARIO), c.google_cuota_diaria)
+    mensual = _entero(get_ajuste(AJUSTE_MENSUAL), c.google_cuota_mensual)
+    # The API validates before saving; these limits also hold for a value
+    # written straight into the base. The `.env` values are taken as they are.
+    if hay_topes_propios():
+        mensual = min(mensual, TOPE_MAXIMO)
+        diario = min(diario, mensual)
+    return diario, mensual
+
+
+def hay_topes_propios() -> bool:
+    return bool(get_ajuste(AJUSTE_DIARIO) or get_ajuste(AJUSTE_MENSUAL))
+
+
+def guardar_topes_google(diario: int, mensual: int, acepto_cobro: bool = False) -> None:
+    """Saves both caps, or raises `ValueError` with a message for the owner.
+
+    Nothing is saved unless both are valid, and a monthly cap above the free
+    tier needs `acepto_cobro`: it is the line between free and paid.
+    """
+    if diario < 1 or mensual < 1:
+        raise ValueError("Los topes tienen que ser números mayores que cero.")
+    if diario > mensual:
+        raise ValueError("El tope por día no puede ser mayor que el del mes.")
+    if mensual > TOPE_MAXIMO:
+        raise ValueError(f"El tope máximo es {TOPE_MAXIMO:,} pedidos por mes.".replace(",", "."))
+    if mensual > GRATIS_POR_MES and not acepto_cobro:
+        raise ValueError(
+            "Google da 1.000 pedidos gratis por mes; pasado eso, cada pedido se cobra "
+            "en tu cuenta de Google. Confirmá que lo aceptás para guardar un tope de "
+            f"{mensual} por mes."
+        )
+    with sesion() as s:
+        for clave, valor in ((AJUSTE_DIARIO, diario), (AJUSTE_MENSUAL, mensual)):
+            fila = s.get(Ajuste, clave)
+            if fila is None:
+                s.add(Ajuste(clave=clave, valor=str(valor)))
+            else:
+                fila.valor = str(valor)
+    log.info("Topes de Google desde el panel: %d por día, %d por mes", diario, mensual)
+
+
+def borrar_topes_google() -> None:
+    """Back to the `.env` caps."""
+    with sesion() as s:
+        for clave in (AJUSTE_DIARIO, AJUSTE_MENSUAL):
+            if (fila := s.get(Ajuste, clave)) is not None:
+                s.delete(fila)
+    log.info("Topes de Google: vuelven a los del .env")
 
 
 class CuotaAgotada(RuntimeError):

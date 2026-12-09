@@ -26,7 +26,7 @@ Los datos que trae (teléfonos, horarios, estado de los negocios) pueden estar d
 
 Los datos de negocios vienen de la Places API de Google y están sujetos a sus [términos de servicio](https://cloud.google.com/maps-platform/terms). Entre otras cosas, esos términos:
 
-- **limitan cuánto tiempo se pueden guardar los datos.** El identificador del lugar (`place_id`) se puede guardar sin límite; el resto, solo por un tiempo acotado. LeadHunter trae el comando `purgar`, que borra los datos de Google de más de 30 días y conserva el identificador. **Correrlo es tu responsabilidad**: el programa no lo hace solo.
+- **limitan cuánto tiempo se pueden guardar los datos.** El identificador del lugar (`place_id`) se puede guardar sin límite; el resto, solo por un tiempo acotado. LeadHunter no borra nada por su cuenta: **borrar a tiempo los datos de tu base es tu responsabilidad**.
 - **prohíben armar un directorio o un listado** con su contenido para redistribuirlo o venderlo. Por eso el comando `exportar` no exporta datos de Google.
 
 Leé los términos vigentes: cambian, y lo que vale es lo que dicen ellos, no este resumen.

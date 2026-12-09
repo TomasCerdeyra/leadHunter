@@ -123,7 +123,7 @@ flowchart LR
 
 **Los frenos:**
 
-- Tope de pedidos a Google por día (200) y por mes (900).
+- Tope de pedidos a Google por día (200) y por mes (900). Se cambian en **Configuración** (⚙).
 - Al 90 % del espacio de la base, no larga barridos nuevos.
 - Un barrido por vez.
 

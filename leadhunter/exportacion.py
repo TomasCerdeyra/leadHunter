@@ -15,7 +15,7 @@ filas de OSM es una *Derivative Database* en los términos de la ODbL, y eso
 obliga a publicar la base combinada entera bajo la misma licencia — o sea, a
 regalar el producto. Google es peor todavía: sus ToS prohíben explícitamente
 armar un directorio con su contenido, y ni siquiera permiten guardarlo más de 30
-días (por eso existe `retencion.py`).
+días.
 
 Por eso el filtro de fuente **no es un parámetro**. `FUENTES_EXPORTABLES` es una
 constante del módulo y se aplica dos veces —en el WHERE de la consulta y otra vez

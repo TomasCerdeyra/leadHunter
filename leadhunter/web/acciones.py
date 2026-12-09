@@ -5,7 +5,7 @@ cuando hace falta, terminan y no vuelven. La auditoría (`auditar`, `ciclo`) NO
 tiene botón: el bucle continuo ya la hace sola. Buscar negocios con Google tiene
 su propia sección, «Barrido» (ver `web/barrido.py`), que reusa `Corridas`.
 
-**Por qué en segundo plano.** `purgar` y los dos `rediagnosticar` tardan minutos:
+**Por qué en segundo plano.** Los `rediagnosticar` tardan minutos:
 sostener el request esos minutos deja al navegador con la rueda girando, se come
 un worker y se corta solo con cualquier proxy en el medio. La acción se larga en
 un hilo aparte y la página pregunta cómo viene.
@@ -199,8 +199,8 @@ class Corridas:
         self._actividad.terminar(resultado.titulo)
 
     def progreso(self, texto: str) -> None:
-        """Lo que la acción cuenta mientras trabaja. Sin esto, `purgar` son dos
-        minutos de una barra que no dice nada."""
+        """Lo que la acción cuenta mientras trabaja. Sin esto, un `rediagnosticar`
+        son minutos de una barra que no dice nada."""
         if self._actividad.ocupado:
             self._actividad.detalle = texto
 
@@ -225,28 +225,6 @@ CORRIDAS = Corridas()
 # --------------------------------------------------------------------------
 # Las acciones
 # --------------------------------------------------------------------------
-
-
-async def _purgar(ctx: Contexto) -> Resultado:
-    from ..retencion import compactar_descartados, purgar_datos_vencidos
-
-    dias = ctx.numero("dias_gracia", 7)
-    ctx.progreso("buscando datos de Google vencidos")
-    n = purgar_datos_vencidos(dry_run=ctx.simulacro)
-    ctx.progreso("compactando los descartados")
-    m = compactar_descartados(dias, dry_run=ctx.simulacro)
-
-    verbo = "se purgarían" if ctx.simulacro else "purgados"
-    return Resultado(
-        f"{n + m} filas: {n} {verbo} por retención de Google y {m} descartados compactados.",
-        detalle=[
-            f"{n} leads de Google con más de 30 días pierden nombre, dirección, "
-            "teléfono y sitio (lo exigen sus términos).",
-            f"{m} descartados hace más de {dias} días quedan en esqueleto.",
-        ],
-        nota="El place_id se conserva siempre: ningún negocio se vuelve a procesar de cero."
-        + (" Esto fue un simulacro: no se tocó nada." if ctx.simulacro else ""),
-    )
 
 
 async def _rediagnosticar(ctx: Contexto) -> Resultado:
@@ -432,28 +410,6 @@ ACCIONES: dict[str, Accion] = {
     a.clave: a
     for a in [
         Accion(
-            clave="purgar",
-            nombre="Liberar espacio en la base",
-            que_hace="Borra los datos de Google que pasaron los 30 días y deja en "
-            "esqueleto a los descartados viejos.",
-            consecuencia="No se pierde ningún negocio: el place_id queda siempre, así "
-            "que ninguno se vuelve a procesar de cero. Sí se pierden nombre, dirección "
-            "y teléfono de los que ya estaban descartados.",
-            correr=_purgar,
-            escribe=True,
-            simulacro=True,
-            tarda="hasta un par de minutos",
-            campos=(
-                Campo(
-                    "dias_gracia",
-                    "Días de gracia",
-                    "numero",
-                    "7",
-                    "Cuánto se conserva un descartado entero antes de vaciarlo.",
-                ),
-            ),
-        ),
-        Accion(
             clave="rediagnosticar",
             nombre="Recalcular los «sólo redes»",
             que_hace="Vuelve a mirar los leads marcados SOLO_REDES con el criterio "
@@ -539,8 +495,8 @@ ACCIONES: dict[str, Accion] = {
             clave="salud",
             nombre="Cuánto pesa la base",
             que_hace="El tamaño de cada tabla y cuánto margen queda del plan free de Supabase.",
-            consecuencia="No toca nada. Es el número que dice cuándo hay que purgar: el "
-            "plan free son 500 MB y el agente deja de prospectar antes de llenarlo.",
+            consecuencia="No toca nada. El plan free son 500 MB y el agente deja de "
+            "prospectar antes de llenarlo.",
             correr=_salud,
             escribe=False,
             tarda="segundos",

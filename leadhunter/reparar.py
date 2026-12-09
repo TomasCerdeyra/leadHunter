@@ -228,7 +228,7 @@ async def rediagnosticar_web_vieja(
                         continue
 
                     lead = s.get(Lead, lead_id)
-                    if lead is None:  # lo borró la purga de retención mientras tanto
+                    if lead is None:  # se borró mientras tanto
                         continue
                     lead.diagnostico = Diagnostico.WEB_VIEJA
                     lead.detalle_diagnostico = {

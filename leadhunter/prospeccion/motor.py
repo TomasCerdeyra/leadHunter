@@ -269,7 +269,7 @@ def _refrescar(lead: Lead, n: NegocioCrudo) -> None:
     """A re-sweep found a place that is already a lead: refresh Google's data.
 
     Name and address are Google's and are refreshed. Phone and website are only
-    restored when the 30-day purge emptied them: the audit worked on the values
+    restored when they were emptied: the audit worked on the values
     the lead has, and they are not changed under its feet.
     """
     lead.nombre = n.nombre

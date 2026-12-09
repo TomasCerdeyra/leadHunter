@@ -4,7 +4,7 @@
   city does not pay for businesses of the next one.
 - S3: the field mask asks for the Pro, Enterprise and Atmosphere fields, and a
   sweep stores them: one column per value, reviews in their own table, the raw
-  answer as a backup. A re-sweep refreshes them; the 30-day purge clears them.
+  answer as a backup. A re-sweep refreshes them.
 - S4: optional search parameters chosen in the panel travel into every request
   of the sweep, and only when chosen.
 
@@ -36,7 +36,6 @@ from leadhunter.prospeccion.google_places import (
     FICHA,
     ProveedorGooglePlaces,
 )
-from leadhunter.retencion import purgar_datos_vencidos
 from leadhunter.web import barrido as barrido_web
 from leadhunter.web import crear_app
 
@@ -312,47 +311,6 @@ async def test_volver_a_barrir_refresca_la_ficha_y_reemplaza_las_resenas(base):
         assert [x.autor for x in s.scalars(select(Resena))] == ["Carla"]
 
 
-@respx.mock
-async def test_la_purga_vacia_la_ficha_la_respuesta_cruda_y_las_resenas(base):
-    respx.post(ENDPOINT).mock(side_effect=_responder_con(PLACE))
-    await motor.barrer_zona("Pueblo", proveedor=_proveedor())
-    with db.sesion() as s:
-        s.scalar(select(Lead)).datos_refrescados_en = ahora() - timedelta(days=45)
-
-    assert purgar_datos_vencidos() == 1
-
-    with db.sesion() as s:
-        lead = s.scalar(select(Lead))
-        assert lead.place_id == "p1"
-        for columna in COLUMNAS_FICHA_GOOGLE:
-            assert getattr(lead, columna) is None, columna
-        assert s.scalar(select(func.count()).select_from(Resena)) == 0
-        # SQL NULL, not a JSON 'null': the backup is really gone.
-        assert s.scalar(select(func.count()).where(Lead.datos_google.is_(None))) == 1
-
-
-@respx.mock
-async def test_compactar_un_descartado_vacia_la_ficha_y_las_resenas(base):
-    from leadhunter.models import EstadoLead
-    from leadhunter.retencion import compactar_descartados
-
-    respx.post(ENDPOINT).mock(side_effect=_responder_con(PLACE))
-    await motor.barrer_zona("Pueblo", proveedor=_proveedor())
-    with db.sesion() as s:
-        lead = s.scalar(select(Lead))
-        lead.estado = EstadoLead.SIN_CONTACTO
-        lead.actualizado_en = ahora() - timedelta(days=60)
-
-    assert compactar_descartados() == 1
-
-    with db.sesion() as s:
-        lead = s.scalar(select(Lead))
-        assert lead.place_id == "p1"
-        for columna in COLUMNAS_FICHA_GOOGLE:
-            assert getattr(lead, columna) is None, columna
-        assert s.scalar(select(func.count()).select_from(Resena)) == 0
-
-
 async def test_archivar_un_lead_se_lleva_sus_resenas(base):
     from leadhunter.models import MotivoDescarte
 
@@ -582,28 +540,6 @@ def test_un_barrido_del_panel_sin_parametros_no_manda_filtros(panel, monkeypatch
     _esperar_fin(panel)
 
     assert llegaron == [None]
-
-
-@respx.mock
-async def test_un_lead_purgado_que_vuelve_a_aparecer_se_vuelve_a_purgar(base):
-    respx.post(ENDPOINT).mock(side_effect=_responder_con(PLACE))
-    await motor.barrer_zona("Pueblo", proveedor=_proveedor())
-    with db.sesion() as s:
-        s.scalar(select(Lead)).datos_refrescados_en = ahora() - timedelta(days=45)
-    assert purgar_datos_vencidos() == 1
-
-    # The re-sweep brings the card back and restores what the purge emptied...
-    await motor.barrer_zona("Pueblo", proveedor=_proveedor())
-    with db.sesion() as s:
-        lead = s.scalar(select(Lead))
-        assert lead.nombre == "Peluquería Rosa"
-        assert lead.telefono_original == "+54 3329 15-412345"
-        assert lead.calificacion == 4.6
-        # ...so the 30-day clock restarts and the next purge sees it again.
-        lead.datos_refrescados_en = ahora() - timedelta(days=45)
-    assert purgar_datos_vencidos() == 1
-    with db.sesion() as s:
-        assert s.scalar(select(Lead)).calificacion is None
 
 
 # ------------------------------------------- rubro types Google accepts

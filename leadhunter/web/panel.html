@@ -52,7 +52,7 @@
   .punto.on { background: var(--acento); box-shadow: 0 0 0 4px var(--acento-suave); }
   .punto.off { background: var(--peligro); }
   .engranaje { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center;
-               color: var(--tenue); font-size: 19px; }
+               color: var(--tenue); font-size: 19px; border: 0; background: none; cursor: pointer; padding: 0; }
   .engranaje:hover, .engranaje.activa { background: var(--panel2); color: var(--texto); text-decoration: none; }
 
   main { max-width: 1200px; margin: 0 auto; padding: 28px 24px 64px; }
@@ -177,6 +177,24 @@
   .accion p { margin: 4px 0 14px; color: var(--tenue); font-size: 14px; }
   .resultado { margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: var(--panel2); font-size: 14px; }
 
+  /* ---------------------------------------------------- configuración */
+  .velo { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px;
+          background: rgba(0, 0, 0, .45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .velo[hidden] { display: none; }
+  .cartel { position: relative; width: min(520px, 100%); background: var(--panel); border: 1px solid var(--borde);
+            border-radius: var(--radio); padding: 24px; box-shadow: 0 20px 60px rgba(0, 0, 0, .35); }
+  .cartel .cerrar { position: absolute; top: 10px; right: 12px; border: 0; background: none; cursor: pointer;
+                    color: var(--tenue); font-size: 24px; line-height: 1; padding: 4px 8px; }
+  .cartel .cerrar:hover { color: var(--texto); }
+  .importante { border: 1px solid var(--alerta); border-radius: 10px; padding: 10px 14px; margin: 14px 0;
+                background: var(--alerta-suave); font-size: 14px; }
+  .importante > b { color: var(--alerta); }
+  .importante p { margin: 4px 0 0; }
+  .ayuda { display: flex; gap: 8px; align-items: flex-start; color: var(--tenue); }
+  .pregunta { flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
+              background: var(--panel2); border: 1px solid var(--borde); font-size: 12px; font-weight: 700;
+              color: var(--texto); margin-top: 1px; }
+
   /* ---------------------------------------------------------- avisos */
   #cartelBase { display: none; border: 1px solid var(--peligro); background: var(--peligro-suave);
                 border-radius: var(--radio); padding: 16px 20px; margin-bottom: 20px; }
@@ -188,7 +206,7 @@
                background: var(--acento-suave); color: var(--acento); font-size: 14px; margin-bottom: 18px; }
   #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); opacity: 0;
            background: var(--texto); color: var(--fondo); padding: 12px 18px; border-radius: 12px; font-weight: 600;
-           transition: all .2s; pointer-events: none; max-width: 90vw; z-index: 20; }
+           transition: all .2s; pointer-events: none; max-width: 90vw; z-index: 40; }
   #toast.ver { opacity: 1; transform: translateX(-50%); }
   #toast.error { background: var(--peligro); color: #fff; }
 
@@ -223,7 +241,7 @@
     <div class="marca"><i>◎</i><span>LeadHunter</span></div>
     <nav id="nav"></nav>
     <div class="estado" id="estadoAgente"><i class="punto"></i><span>…</span></div>
-    <a class="engranaje" id="nav-mantenimiento" href="#mantenimiento" title="Mantenimiento">⚙</a>
+    <button class="engranaje" onclick="abrirConfig()" title="Configuración" aria-label="Configuración">⚙</button>
   </div>
 </header>
 
@@ -378,12 +396,7 @@
         </table></div>
       </details>
     </div>
-  </section>
-
-  <!-- ==================================================== mantenimiento -->
-  <section class="pagina" id="pg-mantenimiento">
-    <h1>Mantenimiento</h1>
-    <p class="sub">El estado del programa y las tareas que se corren de vez en cuando.</p>
+    <h2 style="margin:28px 0 12px">Estado del programa</h2>
     <div class="grilla-2">
       <div class="caja">
         <h2>Estado</h2>
@@ -394,9 +407,37 @@
         <div id="mRevision"></div>
       </div>
     </div>
-    <div class="grilla-2" id="mAcciones"></div>
+    <div class="grilla-2" id="mAcciones" style="margin-top:18px"></div>
   </section>
+
 </main>
+
+<!-- Settings: a dialog over the page, not a page of its own. -->
+<div id="config" class="velo" hidden onclick="if (event.target === this) cerrarConfig()">
+  <div class="cartel" role="dialog" aria-modal="true" aria-labelledby="configTitulo">
+    <button class="cerrar" onclick="cerrarConfig()" aria-label="Cerrar">×</button>
+    <h2 id="configTitulo" style="margin-top:0">Pedidos a Google</h2>
+    <div class="importante">
+      <b>⚠ <span>Importante</span></b>
+      <p>Google da <b>1.000 pedidos gratis por mes</b>. Pasado eso, cada pedido se cobra en tu cuenta de Google.</p>
+    </div>
+    <p class="tenue chico">Estos topes cortan el barrido antes de llegar ahí. Podés subirlos, por ejemplo para usar
+      todo lo del mes en un solo día, o para pasarte de lo gratis si estás dispuesto a pagar.</p>
+    <p class="chico ayuda"><span class="pregunta">?</span> <span><b>¿Cuánto rinde?</b> Con 900 pedidos se encuentran
+      unos 2.500 negocios. Depende de la ciudad: donde hay más comercios juntos, cada pedido trae más.</span></p>
+    <div class="fila" style="margin-bottom:12px">
+      <label class="campo">Por día <input id="cfgDiario" type="number" min="1" style="width:110px"></label>
+      <label class="campo">Por mes <input id="cfgMensual" type="number" min="1" style="width:110px" oninput="mostrarCobro()"></label>
+    </div>
+    <label id="cfgCobroFila" class="chico" style="display:none;gap:8px;align-items:center;margin-bottom:12px">
+      <input type="checkbox" id="cfgCobro"> Entiendo que Google me va a cobrar los pedidos que pasen de 1.000 en el mes.</label>
+    <div class="fila">
+      <button class="mini primario" onclick="guardarTopes()">Guardar</button>
+      <button class="mini" onclick="topesRecomendados()">Volver a lo recomendado</button>
+      <span id="cfgNota" class="chico tenue"></span>
+    </div>
+  </div>
+</div>
 
 <div id="toast"></div>
 
@@ -411,11 +452,10 @@ const JSON_POST = cuerpo => ({ method: 'POST', headers: { 'Content-Type': 'appli
 const PAGINAS = {
   prospectos: { nombre: 'Prospectos', cargar: () => cargarProspectos() },
   barrido: { nombre: 'Barrer', cargar: () => cargarBarrido() },
-  analisis: { nombre: 'Análisis', cargar: () => cargarAnalisis() },
-  mantenimiento: { nombre: 'Mantenimiento', cargar: () => cargarMantenimiento(), oculta: true },
+  analisis: { nombre: 'Análisis', cargar: () => Promise.all([cargarAnalisis(), cargarMantenimiento()]) },
 };
 
-$('#nav').innerHTML = Object.entries(PAGINAS).filter(([, p]) => !p.oculta)
+$('#nav').innerHTML = Object.entries(PAGINAS)
   .map(([clave, p]) => `<a id="nav-${clave}" href="#${clave}">${p.nombre}</a>`).join('');
 
 function paginaActual() {
@@ -429,7 +469,8 @@ function cargarPagina() {
     document.getElementById(`pg-${clave}`).classList.toggle('activa', clave === actual);
     document.getElementById(`nav-${clave}`).classList.toggle('activa', clave === actual);
   }
-  if (actual === 'barrido' || actual === 'analisis') cargarResumen().catch(alFallar);
+  // Análisis loads the summary itself, with the program status.
+  if (actual === 'barrido') cargarResumen().catch(alFallar);
   Promise.resolve(PAGINAS[actual].cargar()).catch(alFallar).finally(ajustarRefresco);
 }
 window.addEventListener('hashchange', cargarPagina);
@@ -946,7 +987,7 @@ async function cargarAnalisis() {
 // ------------------------------------------------------------ mantenimiento
 
 // The panel offers only these; the rest stay in the CLI.
-const ACCIONES_DEL_PANEL = ['purgar', 'rediagnosticar-web-vieja'];
+const ACCIONES_DEL_PANEL = ['rediagnosticar-web-vieja'];
 let corriendoAhora = false;
 
 async function cargarMantenimiento() {
@@ -954,6 +995,61 @@ async function cargarMantenimiento() {
   pintarEstado(r);
   pintarRevision(bucle);
   pintarAcciones(acc);
+}
+
+// Google's free tier; the server holds the same number and has the last word.
+const GRATIS_POR_MES = 1000;
+
+function pintarTopes(t) {
+  $('#cfgDiario').value = t.diario;
+  $('#cfgMensual').value = t.mensual;
+  $('#cfgCobro').checked = t.paga;
+  mostrarCobro();
+  $('#cfgNota').textContent = t.propios ? ''
+    : `Recomendado: ${num(t.recomendado.diario)} por día y ${num(t.recomendado.mensual)} por mes.`;
+}
+
+function mostrarCobro() {
+  $('#cfgCobroFila').style.display = Number($('#cfgMensual').value) > GRATIS_POR_MES ? 'flex' : 'none';
+}
+
+async function guardarTopes() {
+  const diario = Number($('#cfgDiario').value), mensual = Number($('#cfgMensual').value);
+  const acepto = $('#cfgCobro').checked;
+  if (!Number.isInteger(diario) || !Number.isInteger(mensual) || diario < 1 || mensual < 1) {
+    avisar('Los topes tienen que ser números enteros mayores que cero.', 'error'); return;
+  }
+  if (mensual > GRATIS_POR_MES) {
+    if (!acepto) { avisar('Para pasar de 1.000 por mes, marcá que entendés que Google lo cobra.', 'error'); return; }
+    if (!confirm(`Con un tope de ${num(mensual)} por mes, Google te puede cobrar hasta ${num(mensual - GRATIS_POR_MES)} pedidos este mes. ¿Seguro?`)) return;
+  }
+  try {
+    pintarTopes(await api('/api/config/google', JSON_POST({ diario, mensual, acepto_cobro: acepto })));
+    avisar('Topes guardados');
+    cerrarConfig();
+  } catch (e) { alFallar(e); }
+}
+
+// Opens by itself once, on the first visit: it is where the spending is set.
+const CONFIG_VISTA = 'leadhunter.config-vista';
+
+async function abrirConfig() {
+  $('#config').hidden = false;
+  try { pintarTopes(await api('/api/config/google')); } catch (e) { alFallar(e); }
+}
+
+function cerrarConfig() {
+  $('#config').hidden = true;
+  localStorage.setItem(CONFIG_VISTA, '1');
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#config').hidden) cerrarConfig(); });
+
+async function topesRecomendados() {
+  try {
+    pintarTopes(await api('/api/config/google', { method: 'DELETE' }));
+    avisar('Volvieron los topes recomendados');
+  } catch (e) { alFallar(e); }
 }
 
 function pintarEstado(r) {
@@ -1063,11 +1159,12 @@ function ajustarRefresco() {
   clearInterval(intervalo);
   const p = paginaActual();
   if (p === 'barrido' && barriendoAhora) intervalo = setInterval(seguirBarrido, 2000);
-  else if (p === 'mantenimiento' && corriendoAhora) intervalo = setInterval(seguirCorrida, 2000);
+  else if (p === 'analisis' && corriendoAhora) intervalo = setInterval(seguirCorrida, 2000);
   else if (p === 'prospectos') intervalo = setInterval(() => cargarResumen().then(pintarActividad).catch(alFallar), 20000);
 }
 
 cargarPagina();
+if (!localStorage.getItem(CONFIG_VISTA)) abrirConfig();
 </script>
 </body>
 </html>

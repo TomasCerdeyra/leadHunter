@@ -18,8 +18,6 @@ se cuelen en ninguna etapa aguas abajo ni ocupen un lugar en el dedupe de
 teléfonos.
 """
 
-from datetime import timedelta
-
 import pytest
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import sessionmaker
@@ -38,7 +36,6 @@ from leadhunter.models import (
     Fuente,
     Lead,
     Visto,
-    ahora,
 )
 
 TELEFONO = "+5492211234567"
@@ -174,40 +171,6 @@ async def test_un_no_vendible_no_queda_en_la_cola_del_bucle(base, monkeypatch):
     assert cola_pendiente() == 0
     with db.sesion() as s:
         assert s.scalar(select(Lead)).estado is EstadoLead.NO_VENDIBLE
-
-
-def test_compactar_descartados_no_vacia_un_no_vendible(base):
-    """Compactar borra nombre, dirección, teléfono y URL: justo lo que dejamos de tirar."""
-    from leadhunter.retencion import compactar_descartados
-
-    with db.sesion() as s:
-        s.add(
-            Lead(
-                fuente=Fuente.OVERTURE,
-                place_id="p-viejo",
-                nombre="Gimnasio Olimpo",
-                direccion="Calle 7 1234, La Plata",
-                telefono_original="0221 15-4123456",
-                sitio_web="https://olimpo.com.ar",
-                rubro="gimnasio",
-                ciudad="La Plata",
-                estado=EstadoLead.NO_VENDIBLE,
-                diagnostico=Diagnostico.WEB_OK,
-                detalle_diagnostico={"https": True},
-                # Bien pasado el período de gracia: si lo fuera a agarrar, lo agarra.
-                actualizado_en=ahora() - timedelta(days=365),
-            )
-        )
-
-    assert compactar_descartados(dias_gracia=7) == 0
-
-    with db.sesion() as s:
-        lead = s.scalar(select(Lead))
-        assert lead.nombre == "Gimnasio Olimpo"
-        assert lead.direccion == "Calle 7 1234, La Plata"
-        assert lead.telefono_original == "0221 15-4123456"
-        assert lead.sitio_web == "https://olimpo.com.ar"
-        assert lead.detalle_diagnostico == {"https": True}
 
 
 def test_no_vendible_es_terminal():

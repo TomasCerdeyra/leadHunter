@@ -10,8 +10,7 @@ nuevos cuesta pedidos de Google (unos 900 por mes) y el dueño decide dónde
 gastarlos: eso se larga a mano desde la sección «Barrido» del panel (ver
 `prospeccion/barrido.py`). El bucle no elige ciudades ni se expande solo.
 
-No hay tareas agendadas: la purga de datos vencidos se corre a mano
-(`leadhunter purgar` o la acción del panel).
+No hay tareas agendadas.
 """
 
 import asyncio

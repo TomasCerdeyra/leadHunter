@@ -12,15 +12,16 @@
     --peligro: #f87171; --peligro-suave: rgba(248, 113, 113, .12); --link: #7dd3fc;
     --sombra: 0 1px 2px rgba(0, 0, 0, .25), 0 8px 24px rgba(0, 0, 0, .18);
     --radio: 14px;
+    color-scheme: dark;
   }
-  @media (prefers-color-scheme: light) {
-    :root {
-      --fondo: #f5f7fa; --panel: #ffffff; --panel2: #f0f3f7; --borde: #e2e7ee;
-      --texto: #111827; --tenue: #6b7280; --acento: #059669; --acento-fuerte: #047857;
-      --acento-suave: rgba(5, 150, 105, .1); --alerta: #b45309; --alerta-suave: rgba(180, 83, 9, .1);
-      --peligro: #dc2626; --peligro-suave: rgba(220, 38, 38, .08); --link: #0369a1;
-      --sombra: 0 1px 2px rgba(17, 24, 39, .05), 0 8px 24px rgba(17, 24, 39, .06);
-    }
+  /* Light theme: opt-in from the header button, remembered in localStorage. */
+  :root[data-tema="claro"] {
+    --fondo: #f5f7fa; --panel: #ffffff; --panel2: #f0f3f7; --borde: #e2e7ee;
+    --texto: #111827; --tenue: #6b7280; --acento: #059669; --acento-fuerte: #047857;
+    --acento-suave: rgba(5, 150, 105, .1); --alerta: #b45309; --alerta-suave: rgba(180, 83, 9, .1);
+    --peligro: #dc2626; --peligro-suave: rgba(220, 38, 38, .08); --link: #0369a1;
+    --sombra: 0 1px 2px rgba(17, 24, 39, .05), 0 8px 24px rgba(17, 24, 39, .06);
+    color-scheme: light;
   }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
@@ -237,6 +238,10 @@
     .barra-rubro .pct { text-align: left; }
   }
 </style>
+<script>
+  // Set the theme before the body paints, so a light choice never flashes dark.
+  if (localStorage.getItem('tema') === 'claro') document.documentElement.dataset.tema = 'claro';
+</script>
 </head>
 <body>
 <header>
@@ -244,6 +249,7 @@
     <div class="marca"><i>◎</i><span>LeadHunter</span></div>
     <nav id="nav"></nav>
     <div class="estado" id="estadoAgente"><i class="punto"></i><span>…</span></div>
+    <button class="engranaje" id="botonTema" onclick="cambiarTema()"></button>
     <button class="engranaje" onclick="abrirConfig()" title="Configuración" aria-label="Configuración">⚙</button>
   </div>
 </header>
@@ -452,6 +458,20 @@
 <div id="toast"></div>
 
 <script>
+function pintarBotonTema() {
+  const claro = document.documentElement.dataset.tema === 'claro';
+  const b = document.getElementById('botonTema');
+  b.textContent = claro ? '☾' : '☀';
+  b.title = b.ariaLabel = claro ? 'Modo oscuro' : 'Modo claro';
+}
+function cambiarTema() {
+  const claro = document.documentElement.dataset.tema !== 'claro';
+  if (claro) document.documentElement.dataset.tema = 'claro';
+  else delete document.documentElement.dataset.tema;
+  localStorage.setItem('tema', claro ? 'claro' : 'oscuro');
+  pintarBotonTema();
+}
+pintarBotonTema();
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => (n ?? 0).toLocaleString('es-AR');

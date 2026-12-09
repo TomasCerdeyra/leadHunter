@@ -513,3 +513,13 @@ def test_el_campo_de_ciudad_dice_como_ver_las_opciones():
     html = (RAIZ / "leadhunter" / "web" / "panel.html").read_text(encoding="utf-8")
     assert "Apretá Enter para ver las opciones" in html
     assert "e.key === 'Enter'" in html
+
+
+def test_el_panel_arranca_oscuro_y_el_claro_se_elige_con_un_boton():
+    """Dark is the panel's look whatever the system prefers; light is opt-in
+    from the header button and remembered in the browser."""
+    html = (RAIZ / "leadhunter" / "web" / "panel.html").read_text(encoding="utf-8")
+    assert "prefers-color-scheme" not in html
+    assert ':root[data-tema="claro"]' in html
+    assert 'id="botonTema"' in html
+    assert "localStorage.getItem('tema')" in html

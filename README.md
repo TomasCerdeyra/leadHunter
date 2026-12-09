@@ -21,7 +21,6 @@ flowchart LR
 |---|---|---|
 | **Python 3.13** y **[uv](https://docs.astral.sh/uv/)** | Correr el programa | Gratis |
 | Una cuenta de **Google Cloud** | Buscar los negocios (Places API) | 1.000 pedidos por mes gratis |
-| Una cuenta de **[Supabase](https://supabase.com)** | Guardar la base de datos | Plan gratis (500 MB) |
 
 ## Instalación en 5 pasos
 
@@ -39,9 +38,9 @@ uv sync
 cp .env.example .env
 ```
 
-4. Abrí `.env` y completá dos cosas:
-   - `DATABASE_URL`: la dirección de tu base en Supabase → [cómo sacarla](docs/supabase.md)
-   - `GOOGLE_MAPS_API_KEY`: tu clave de Google → [cómo sacarla](docs/google.md)
+4. Abrí `.env` y completá `GOOGLE_MAPS_API_KEY` con tu clave de Google → [cómo sacarla](docs/google.md)
+
+   La base de datos es un archivo local que se crea solo. Si la preferís en la nube, podés usar [Supabase](docs/supabase.md) (opcional).
 
 > **En Windows** usá PowerShell. Instalá uv con
 > `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`,
@@ -106,7 +105,7 @@ El panel se adapta al teléfono. Para abrirlo desde otro dispositivo, mirá [Ver
 |---|---|
 | [Instalación](docs/instalacion.md) | Paso a paso y solución de problemas |
 | [Clave de Google](docs/google.md) | Cómo sacarla, cuánto cuesta y cómo no gastar de más |
-| [Base en Supabase](docs/supabase.md) | Cómo crearla y conectarla |
+| [Base en la nube](docs/supabase.md) | Opcional: usar Supabase en vez del archivo local |
 | [Cómo funciona](docs/como-funciona.md) | Qué hace por dentro, con diagramas |
 | [Comandos](docs/comandos.md) | Lo que se puede hacer desde la terminal |
 | [Aviso legal](docs/aviso-legal.md) | **Leelo antes de usarlo** |

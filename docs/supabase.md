@@ -1,6 +1,8 @@
-# La base de datos (Supabase)
+# La base en la nube (Supabase, opcional)
 
-LeadHunter guarda todo en una base **PostgreSQL**. La forma más simple de tener una gratis es [Supabase](https://supabase.com).
+**No hace falta para usar LeadHunter.** Por defecto todo se guarda en un archivo local, `leadhunter.db`, sin crear ninguna cuenta.
+
+Usá una base en la nube si querés que tus datos no dependan de una sola computadora. LeadHunter funciona con cualquier base **PostgreSQL**, y la forma más simple de tener una gratis es [Supabase](https://supabase.com).
 
 ## Paso a paso
 

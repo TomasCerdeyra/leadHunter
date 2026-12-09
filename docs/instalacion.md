@@ -1,14 +1,13 @@
 # Instalación
 
-Esta guía te lleva de cero a tener el panel abierto. Tarda unos 15 minutos, casi todos en crear las cuentas de Google y Supabase.
+Esta guía te lleva de cero a tener el panel abierto. Tarda unos 10 minutos, casi todos en sacar la clave de Google.
 
 ```mermaid
 flowchart TD
     A["1. Instalar Python y uv"] --> B["2. Bajar el proyecto"]
-    B --> C["3. Crear la base en Supabase"]
-    C --> D["4. Sacar la clave de Google"]
-    D --> E["5. Completar el archivo .env"]
-    E --> F["6. Arrancar y abrir el panel"]
+    B --> C["3. Sacar la clave de Google"]
+    C --> D["4. Completar el archivo .env"]
+    D --> E["5. Arrancar y abrir el panel"]
 ```
 
 ## 1. Instalar Python y uv
@@ -41,15 +40,11 @@ uv sync
 
 `uv sync` instala las dependencias. Si termina sin errores, está listo.
 
-## 3. Crear la base en Supabase
-
-Seguí [docs/supabase.md](supabase.md). Al final vas a tener una dirección que empieza con `postgresql://`.
-
-## 4. Sacar la clave de Google
+## 3. Sacar la clave de Google
 
 Seguí [docs/google.md](google.md). Al final vas a tener una clave que empieza con `AIza`.
 
-## 5. Completar el archivo `.env`
+## 4. Completar el archivo `.env`
 
 El archivo `.env` guarda tu configuración y tus claves. Se crea copiando el ejemplo:
 
@@ -59,14 +54,13 @@ cp .env.example .env
 
 En Windows: `copy .env.example .env`.
 
-Abrilo con cualquier editor de texto y completá:
+Abrilo con cualquier editor de texto y completá tu clave de Google:
 
 ```ini
-DATABASE_URL=postgresql://postgres.abcd1234:tu-contraseña@aws-0-sa-east-1.pooler.supabase.com:5432/postgres
 GOOGLE_MAPS_API_KEY=AIza...
 ```
 
-Todo lo demás ya tiene un valor razonable. Cada línea del archivo explica para qué sirve.
+Nada más. La base de datos es un archivo, `leadhunter.db`, que se crea solo en la carpeta del proyecto. Todo lo demás ya tiene un valor razonable. Cada línea del archivo explica para qué sirve.
 
 **Si no estás en Argentina**, agregá el código de tu país (dos letras):
 
@@ -78,7 +72,7 @@ Con eso, la ciudad que escribas en el panel se busca en tu país. Cualquier ciud
 
 > **Importante:** el `.env` tiene tus claves. No lo compartas ni lo subas a ningún repositorio (el proyecto ya lo ignora en git).
 
-## 6. Arrancar
+## 5. Arrancar
 
 ```bash
 uv run leadhunter servicio
@@ -87,6 +81,23 @@ uv run leadhunter servicio
 La primera vez crea las tablas de la base. Después abrí **http://127.0.0.1:8777** en el navegador.
 
 Para cortarlo, `Ctrl+C` en la terminal. Lo que ya se guardó queda en la base.
+
+## Base en la nube (opcional)
+
+Por defecto todo queda en `leadhunter.db`, en tu computadora. Para hacer una copia de seguridad, copiá ese archivo con el servicio apagado.
+
+Si preferís la base en la nube, por ejemplo para no depender de una sola computadora, podés usar **Supabase** (gratis hasta 500 MB):
+
+1. Seguí [docs/supabase.md](supabase.md). Al final vas a tener una dirección que empieza con `postgresql://`.
+2. Agregala en `.env`:
+
+   ```ini
+   DATABASE_URL=postgresql://postgres.abcd1234:tu-contraseña@aws-0-sa-east-1.pooler.supabase.com:5432/postgres
+   ```
+
+3. Reiniciá el servicio. La primera vez crea las tablas en Supabase.
+
+Con `DATABASE_URL` completa se usa esa base; vacía o sin esa línea, el archivo local. Los datos no se pasan solos de una base a la otra.
 
 ## Ver el panel desde el celular
 
@@ -102,9 +113,8 @@ Sin contraseña, el programa no arranca abierto a la red: es a propósito.
 
 | Lo que ves | Qué pasa | Qué hacer |
 |---|---|---|
-| `Falta DATABASE_URL` | No hay `.env` o le falta esa línea | Volvé al paso 5 |
-| `tenant/user ... not found` o la base no responde | Supabase pausó el proyecto por inactividad (pasa en el plan gratis tras una semana sin uso) | Entrá a [supabase.com](https://supabase.com), abrí el proyecto y tocá **Restore** |
+| `tenant/user ... not found` o la base no responde | Si usás Supabase: pausó el proyecto por inactividad (pasa en el plan gratis tras una semana sin uso) | Entrá a [supabase.com](https://supabase.com), abrí el proyecto y tocá **Restore** |
 | `password authentication failed` | La contraseña de la base está mal | En Supabase: Project Settings → Database → Reset database password, y actualizá `.env` |
-| La página Barrer dice que no puede barrer | Falta `GOOGLE_MAPS_API_KEY` | Volvé al paso 4 |
+| La página Barrer dice que no puede barrer | Falta `GOOGLE_MAPS_API_KEY` | Volvé al paso 3 |
 | Google contesta `REQUEST_DENIED` o 403 | La API no está habilitada o la clave está restringida a otra API | Revisá los pasos 3 y 4 de [docs/google.md](google.md) |
 | `address already in use` | Ya hay un LeadHunter corriendo en ese puerto | Cerrá el otro, o cambiá `PANEL_PUERTO` |

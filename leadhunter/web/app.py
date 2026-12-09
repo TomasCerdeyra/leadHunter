@@ -306,7 +306,9 @@ def crear_app() -> FastAPI:
         salida["base"] = {
             "disponible": True,
             "mb": round(mb, 1),
-            "limite_mb": LIMITE_SUPABASE_MB,
+            # Only a base that can tell its size is Supabase's, with its 500 MB:
+            # a local file has no such limit, and nothing to show.
+            "limite_mb": LIMITE_SUPABASE_MB if mb > 0 else None,
             "porcentaje": round(mb / LIMITE_SUPABASE_MB * 100, 1),
             "negocios_procesados": procesados,
         }

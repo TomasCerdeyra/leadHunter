@@ -1,6 +1,7 @@
 """CLI de LeadHunter. Cada fase del pipeline es un comando que se puede correr suelto."""
 
 import asyncio
+from pathlib import Path
 from typing import Annotated
 
 import typer
@@ -689,6 +690,16 @@ def salud() -> None:
     from .models import Lead, Visto
 
     LIMITE_MB = 500  # plan free de Supabase
+
+    c = get_config()
+    if c.database_url.startswith("sqlite"):
+        archivo = Path(c.database_url.removeprefix("sqlite:///"))
+        mb = archivo.stat().st_size / 1048576 if archivo.exists() else 0
+        consola.print(
+            f"La base es un archivo local ({archivo.name}, {mb:.1f} MB). "
+            "No tiene el límite de 500 MB de Supabase: crece con tu disco."
+        )
+        return
 
     with sesion() as s:
         filas = s.execute(

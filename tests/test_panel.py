@@ -498,3 +498,9 @@ def test_el_estado_del_programa_esta_en_analisis(cliente):
     assert 'id="mEstado"' in analisis
     assert 'id="mRevision"' in analisis
     assert "const ACCIONES_DEL_PANEL = ['rediagnosticar-web-vieja'];" in html
+
+
+def test_con_una_base_local_no_se_muestra_el_limite_de_supabase(cliente):
+    """The 500 MB are Supabase's free plan; a local file has no such limit."""
+    base = cliente.get("/api/resumen").json()["base"]
+    assert base["limite_mb"] is None

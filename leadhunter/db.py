@@ -12,7 +12,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import date
 
-from sqlalchemy import create_engine, select, text
+from sqlalchemy import create_engine, event, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from .config import get_config
@@ -38,15 +38,49 @@ def get_engine():
     global _engine
     if _engine is None:
         c = get_config()
-        _engine = create_engine(
-            c.database_url,
-            pool_pre_ping=True,  # el pooler cierra conexiones ociosas
-            pool_recycle=300,
-            pool_size=5,
-            max_overflow=2,
-            connect_args={"connect_timeout": 15} if c.database_url.startswith("postgresql") else {},
-        )
+        if c.database_url.startswith("sqlite"):
+            _engine = _engine_sqlite(c.database_url)
+        else:
+            _engine = create_engine(
+                c.database_url,
+                pool_pre_ping=True,  # el pooler cierra conexiones ociosas
+                pool_recycle=300,
+                pool_size=5,
+                max_overflow=2,
+                connect_args={"connect_timeout": 15},
+            )
     return _engine
+
+
+def _engine_sqlite(url: str):
+    """The local base: one file, several threads writing to it.
+
+    SQLite takes one writer at a time. Three settings make the others wait
+    their turn instead of failing with "database is locked":
+
+    - WAL: readers do not block the writer, nor the writer the readers.
+    - busy_timeout: a writer that finds the base taken waits up to 30 s.
+    - BEGIN IMMEDIATE: a transaction takes the write turn when it starts. A
+      plain BEGIN takes it at the first write, and two transactions that read
+      first and then both write deadlock: SQLite fails one of them at once,
+      without waiting, whatever the timeout.
+    """
+    engine = create_engine(url, connect_args={"check_same_thread": False, "timeout": 30})
+
+    @event.listens_for(engine, "connect")
+    def _al_conectar(conexion, _registro) -> None:
+        # Let SQLAlchemy open the transactions, so `_al_empezar` decides how.
+        conexion.isolation_level = None
+        cursor = conexion.cursor()
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA busy_timeout=30000")
+        cursor.close()
+
+    @event.listens_for(engine, "begin")
+    def _al_empezar(conexion) -> None:
+        conexion.exec_driver_sql("BEGIN IMMEDIATE")
+
+    return engine
 
 
 def get_sessionmaker() -> sessionmaker[Session]:

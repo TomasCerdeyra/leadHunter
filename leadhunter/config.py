@@ -8,7 +8,7 @@ from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import ValidationError, field_validator
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -30,7 +30,9 @@ class Config(BaseSettings):
     )
 
     # --- Base de datos ---
-    database_url: str
+    # Empty = a local file, `leadhunter.db`, with nothing to set up. A Postgres
+    # URL (Supabase, for one) puts the base in the cloud instead.
+    database_url: str = ""
 
     # --- Prospección ---
     proveedor: Proveedor = Proveedor.GOOGLE
@@ -76,6 +78,9 @@ class Config(BaseSettings):
     @classmethod
     def _driver_psycopg(cls, v: str) -> str:
         """SQLAlchemy necesita el driver explícito; Supabase da la URL sin él."""
+        v = v.strip()
+        if not v:
+            return f"sqlite:///{RAIZ / 'leadhunter.db'}"
         if v.startswith("postgresql://"):
             return v.replace("postgresql://", "postgresql+psycopg://", 1)
         return v
@@ -87,14 +92,4 @@ class Config(BaseSettings):
 
 @lru_cache
 def get_config() -> Config:
-    try:
-        return Config()  # type: ignore[call-arg]
-    except ValidationError as error:
-        # A new install without its `.env` lands here: say what to do instead
-        # of showing pydantic's trace.
-        if any(e["loc"] == ("database_url",) for e in error.errors()):
-            raise SystemExit(
-                "Falta DATABASE_URL. Copiá .env.example como .env y completalo "
-                "(paso a paso en docs/instalacion.md)."
-            ) from None
-        raise
+    return Config()

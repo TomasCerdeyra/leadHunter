@@ -132,7 +132,7 @@ flowchart LR
 | | |
 |---|---|
 | Lenguaje | Python 3.13, con [uv](https://docs.astral.sh/uv/) |
-| Base de datos | PostgreSQL (Supabase), con SQLAlchemy y Alembic |
+| Base de datos | Un archivo SQLite local, o PostgreSQL (Supabase) si se configura. Con SQLAlchemy y Alembic |
 | Datos de negocios | Google Places API (New). Alternativas gratis: Overture Maps y OpenStreetMap |
 | Revisión de webs | httpx y BeautifulSoup |
 | Teléfonos | phonenumbers (la librería de Google) |

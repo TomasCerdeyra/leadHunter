@@ -457,7 +457,7 @@ class BaseNoResponde extends Error {
 }
 
 // Endpoints that do not touch the database: an OK from them proves nothing.
-const SIN_BASE = ['/api/objetivos', '/api/ciudades', '/api/rubros', '/api/acciones/estado',
+const SIN_BASE = ['/api/objetivos', '/api/rubros', '/api/acciones/estado',
                   '/api/barrido/estado'];
 
 async function api(u, o) {
@@ -706,10 +706,11 @@ let ultimoBarrido = null;
 let barriendoAhora = false;
 
 async function cargarBarrido() {
-  const [d, ciudades] = await Promise.all([api('/api/barrido'), api('/api/ciudades').catch(() => [])]);
+  const d = await api('/api/barrido');
   ultimoBarrido = d;
   barriendoAhora = d.corrida.corriendo;
-  $('#listaCiudades').innerHTML = ciudades.map(c => `<option value="${esc(c.consulta)}">`).join('');
+  // Suggestions are the cities already swept; any other place can be typed.
+  $('#listaCiudades').innerHTML = d.ciudades.map(c => `<option value="${esc(c.ciudad)}">`).join('');
   pintarUsoGoogle(d);
   pintarFormularioBarrido(d);
   pintarCorridaBarrido(d.corrida);

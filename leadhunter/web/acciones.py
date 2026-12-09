@@ -582,12 +582,6 @@ SOLO_TERMINAL = [
         "nombre": "Arrancar sólo el panel",
         "por_que": "Es esta pantalla.",
     },
-    {
-        "comando": "leadhunter ubicar-ciudades",
-        "nombre": "Geocodificar el catálogo de ciudades",
-        "por_que": "Se corre una sola vez y deja las coordenadas en un archivo. "
-        "No hay nada que decidir.",
-    },
 ]
 
 EN_OTRA_PAGINA = [

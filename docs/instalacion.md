@@ -68,6 +68,14 @@ GOOGLE_MAPS_API_KEY=AIza...
 
 Todo lo demás ya tiene un valor razonable. Cada línea del archivo explica para qué sirve.
 
+**Si no estás en Argentina**, agregá el código de tu país (dos letras):
+
+```ini
+PAIS=MX
+```
+
+Con eso, la ciudad que escribas en el panel se busca en tu país. Cualquier ciudad o pueblo sirve, no hay una lista fija. Las que ya barriste aparecen como sugerencia para elegirlas más rápido.
+
 > **Importante:** el `.env` tiene tus claves. No lo compartas ni lo subas a ningún repositorio (el proyecto ya lo ignora en git).
 
 ## 6. Arrancar

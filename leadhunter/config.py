@@ -70,10 +70,6 @@ class Config(BaseSettings):
     freno_base_por_ciento: int = 90
 
     # --- Negocio ---
-    # Desde dónde se ordena el catálogo de ciudades (`ciudades.py`): las
-    # sugerencias del panel salen en círculos hacia afuera desde acá en vez de
-    # por tamaño. Vacío = el orden por tamaño de ciudad.
-    ciudad_base: str = ""
     pais: str = "AR"
 
     # Los ToS de Google Maps Platform prohíben cachear su contenido más de 30

@@ -426,15 +426,6 @@ def crear_app() -> FastAPI:
             for r in sorted(RUBROS.values(), key=lambda r: r.etiqueta)
         ]
 
-    @app.get("/api/ciudades")
-    def ciudades():
-        from ..ciudades import CIUDADES
-
-        return [
-            {"nombre": c.nombre, "consulta": c.consulta, "tamanio": str(c.tamanio)}
-            for c in CIUDADES
-        ]
-
     # ------------------------------------------------------------- leads
 
     ORDENES = {

@@ -792,15 +792,3 @@ def estado() -> None:
 
 if __name__ == "__main__":
     app()
-
-
-@app.command()
-def ubicar_ciudades() -> None:
-    """Geocodifica el catálogo de ciudades para ordenar las sugerencias por cercanía.
-
-    Se corre una sola vez: las coordenadas quedan en `ciudades_coords.json`.
-    """
-    from .ciudades import CIUDADES, completar_coordenadas
-
-    nuevas = asyncio.run(completar_coordenadas())
-    consola.print(f"\n[bold green]{nuevas} ciudades nuevas ubicadas[/] de {len(CIUDADES)} en total")

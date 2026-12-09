@@ -180,10 +180,22 @@ def test_los_leads_se_pueden_filtrar_por_estado(cliente):
     assert cliente.get("/api/leads", params={"estado": "nuevo"}).json()["total"] == 1
 
 
-def test_el_catalogo_de_ciudades_esta_disponible(cliente):
-    """El panel lo usa para el desplegable de agregar objetivo."""
-    ciudades = cliente.get("/api/ciudades").json()
-    assert any(c["tamanio"] == "chica" for c in ciudades), "tiene que haber pueblos"
+def test_no_hay_un_catalogo_fijo_de_ciudades(cliente):
+    """Any place can be swept: it is located when it is typed. A built-in list
+    of one country's cities only got in the way of everyone else."""
+    import importlib.util
+    from pathlib import Path
+
+    assert cliente.get("/api/ciudades").status_code == 404
+    assert importlib.util.find_spec("leadhunter.ciudades") is None
+    assert not (Path(__file__).resolve().parent.parent / "ciudades_coords.json").exists()
+
+
+def test_las_sugerencias_de_ciudad_son_las_ya_barridas(cliente):
+    """The city field suggests what was swept before, to pick it faster."""
+    html = cliente.get("/").text
+    assert "/api/ciudades" not in html
+    assert 'd.ciudades.map(c => `<option value="${esc(c.ciudad)}">`)' in html
 
 
 def test_el_catalogo_de_rubros_no_toca_la_base(cliente):

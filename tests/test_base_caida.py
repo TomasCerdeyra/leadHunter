@@ -147,7 +147,7 @@ def test_el_interruptor_no_miente_cuando_no_puede_guardar(sin_base):
     assert r.json()["error"] == "base_caida"
 
 
-@pytest.mark.parametrize("url", ["/", "/api/objetivos", "/api/ciudades", "/api/rubros"])
+@pytest.mark.parametrize("url", ["/", "/api/objetivos", "/api/rubros"])
 def test_lo_que_no_necesita_base_sigue_andando(sin_base, url):
     assert sin_base.get(url).status_code == 200
 

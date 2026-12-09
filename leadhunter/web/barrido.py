@@ -14,7 +14,7 @@ another tab, is rejected instead of spending requests twice. It is a separate
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import literal, select
 
 from .. import objetivos as objetivos_mod
@@ -45,8 +45,26 @@ BARRIDO = nuevo_registro()
 router = APIRouter()
 
 
+class LugarElegido(BaseModel):
+    """One of the options `/api/lugares` gave, as the owner picked it."""
+
+    nombre: str = Field(min_length=1, max_length=120)
+    pais: str = Field(pattern=r"^[A-Za-z]{2}$")
+    caja: list[float] = Field(min_length=4, max_length=4)  # south, west, north, east
+
+    @field_validator("caja")
+    @classmethod
+    def _caja_valida(cls, v: list[float]) -> list[float]:
+        sur, oeste, norte, este = v
+        if not (-90 <= sur < norte <= 90 and -180 <= oeste < este <= 180):
+            raise ValueError("la caja del lugar no es válida")
+        return v
+
+
 class PedidoBarrido(BaseModel):
     ciudad: str
+    # The place picked among the options; None = look the name up.
+    lugar: LugarElegido | None = None
     presupuesto: int = PRESUPUESTO_POR_DEFECTO
     # "rubros" (Text Search rubro by rubro) or "zona" (the whole zone, rubro
     # taken from the Google type; see docs/barrido-google.md).
@@ -174,8 +192,13 @@ async def largar_barrido(pedido: PedidoBarrido):
     if BARRIDO.ocupado:
         raise HTTPException(409, "Ya hay un barrido corriendo. Esperá a que termine.")
 
+    if pedido.lugar is not None:
+        ciudad = pedido.lugar.nombre.strip()
     existente = objetivos_mod.buscar(objetivos_mod.cargar(), ciudad)
-    if existente is None:
+    if existente is None and pedido.lugar is not None:
+        # Picked from what Nominatim answered: it is a place, and this one.
+        objetivos_mod.asegurar(ciudad, pedido.lugar.pais.upper(), pedido.lugar.caja)
+    elif existente is None:
         # A typo or a rubro typed as a city would spend requests on nothing.
         motivo = await objetivos_mod.motivo_por_el_que_no_sirve(ciudad)
         if motivo:
@@ -270,3 +293,24 @@ def reiniciar(pedido: CiudadPedida):
     except ValueError as e:
         raise HTTPException(404, str(e)) from e
     return {"ok": True}
+
+
+@router.get("/api/lugares")
+async def lugares(q: str = ""):
+    """The places a name can be, for the owner to pick the one to sweep.
+
+    Called once the name is written, never letter by letter: Nominatim's usage
+    policy forbids autocomplete. Repeated searches are answered from memory.
+    """
+    from ..prospeccion.geo import buscar_lugares
+
+    if not q.strip():
+        return {"lugares": []}
+    try:
+        encontrados = await buscar_lugares(q)
+    except Exception as e:  # noqa: BLE001 - without options the name still works
+        log.warning("No se pudo buscar %r en Nominatim: %s", q, e)
+        raise HTTPException(503, "No se pudo buscar el lugar. Probá de nuevo en un rato.") from e
+    return {
+        "lugares": [{"nombre": x.nombre, "pais": x.pais, "caja": list(x.caja)} for x in encontrados]
+    }

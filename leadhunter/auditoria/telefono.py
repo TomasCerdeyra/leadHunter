@@ -165,3 +165,18 @@ def numero_desde_link_whatsapp(url: str, pais: str = "AR") -> str | None:
         crudo = "+" + crudo
     resultado = normalizar_telefono(crudo, pais)
     return resultado[0] if resultado else None
+
+
+def pais_del_telefono(telefono: str | None) -> str | None:
+    """The country of a number written with its +code ("+598 ..." -> "UY").
+
+    Google gives every phone that way, so a business carries its own country
+    even when the program was told none. None for a national number.
+    """
+    if not telefono or not telefono.strip().startswith("+"):
+        return None
+    try:
+        region = phonenumbers.region_code_for_number(phonenumbers.parse(telefono, None))
+    except NumberParseException:
+        return None
+    return region if region and region != "ZZ" else None

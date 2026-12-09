@@ -284,7 +284,7 @@ async def test_la_auditoria_recalcula_el_puntaje(base, monkeypatch):
         def __init__(self, *a, **kw):
             pass
 
-        async def auditar(self, web, tel, redes):
+        async def auditar(self, web, tel, redes, pais=None):
             return ResultadoAuditoria(
                 diagnostico=Diagnostico.SIN_WEB,
                 detalle={"tiene_web": False},

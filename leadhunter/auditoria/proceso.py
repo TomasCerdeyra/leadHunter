@@ -5,8 +5,8 @@ from dataclasses import dataclass
 
 from sqlalchemy import or_, select
 
+from .. import objetivos as objetivos_mod
 from ..cadenas import detectar_cadenas
-from ..config import get_config
 from ..db import archivar_lead, obtener_o_crear_contacto, obtener_o_crear_email, sesion
 from ..logging_setup import get_logger
 from ..models import (
@@ -18,6 +18,7 @@ from ..models import (
     MotivoDescarte,
     Vitalidad,
 )
+from ..pais import pais_de_busqueda
 from ..puntaje import puntaje_de_lead
 from .auditor import Auditor
 
@@ -60,7 +61,6 @@ class ResumenAuditoria:
 
 
 async def auditar_pendientes(limite: int = 50, concurrencia: int = 8) -> ResumenAuditoria:
-    c = get_config()
     resumen = ResumenAuditoria()
 
     with sesion() as s:
@@ -97,6 +97,8 @@ async def auditar_pendientes(limite: int = 50, concurrencia: int = 8) -> Resumen
                 .limit(limite)
             )
         )
+        # Each business is read with its city's country (see `Auditor.auditar`).
+        paises = objetivos_mod.paises()
         # Se saca lo necesario antes de soltar la sesión: la auditoría es lenta
         # y no conviene tener una conexión al pooler tomada mientras tanto.
         trabajos = [
@@ -105,6 +107,7 @@ async def auditar_pendientes(limite: int = 50, concurrencia: int = 8) -> Resumen
                 l.sitio_web,
                 l.telefono_original,
                 (l.detalle_diagnostico or {}).get("redes", {}),
+                paises.get(l.ciudad.strip().lower()),
             )
             for l in pendientes
         ]
@@ -114,17 +117,17 @@ async def auditar_pendientes(limite: int = 50, concurrencia: int = 8) -> Resumen
         return resumen
 
     log.info("Auditando %d leads (concurrencia %d)", len(trabajos), concurrencia)
-    auditor = Auditor(concurrencia=concurrencia, pais=c.pais)
+    auditor = Auditor(concurrencia=concurrencia, pais=pais_de_busqueda())
     try:
         resultados = await asyncio.gather(
-            *(auditor.auditar(web, tel, redes) for _, web, tel, redes in trabajos),
+            *(auditor.auditar(web, tel, redes, pais) for _, web, tel, redes, pais in trabajos),
             return_exceptions=True,
         )
     finally:
         await auditor.cerrar()
 
     with sesion() as s:
-        for (lead_id, _, _, _), resultado in zip(trabajos, resultados, strict=True):
+        for (lead_id, *_), resultado in zip(trabajos, resultados, strict=True):
             lead = s.get(Lead, lead_id)
             if lead is None:
                 continue

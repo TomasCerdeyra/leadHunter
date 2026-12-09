@@ -25,6 +25,8 @@ def _main() -> None:
 @app.command()
 def config() -> None:
     """Muestra la configuración activa (sin exponer secretos)."""
+    from .pais import pais_de_busqueda
+
     c = get_config()
     t = Table(title="Configuración de LeadHunter")
     t.add_column("Opción", style="cyan")
@@ -34,7 +36,7 @@ def config() -> None:
         return f"[green]cargado ({len(v)} chars)[/]" if v else "[yellow]vacío[/]"
 
     t.add_row("proveedor", str(c.proveedor))
-    t.add_row("país", c.pais)
+    t.add_row("país", pais_de_busqueda() or "todos (sale de cada ciudad)")
     t.add_row("base de datos", c.database_url.split("@")[-1])
     t.add_row("google api key", secreto(c.google_maps_api_key))
     try:
@@ -105,8 +107,9 @@ def comparar(
 ) -> None:
     """Mide cuál proveedor te da más negocios CONTACTABLES. Gasta pocas requests."""
     from .comparador import comparar as _comparar
+    from .pais import pais_de_busqueda
 
-    coberturas = asyncio.run(_comparar(rubro, ciudad, get_config().pais, presupuesto))
+    coberturas = asyncio.run(_comparar(rubro, ciudad, pais_de_busqueda(), presupuesto))
 
     t = Table(title=f"{rubro} en {ciudad} — cobertura por proveedor")
     t.add_column("Proveedor", style="cyan")

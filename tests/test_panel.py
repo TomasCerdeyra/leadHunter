@@ -12,6 +12,7 @@ from sqlalchemy.pool import StaticPool
 
 from leadhunter import db
 from leadhunter import objetivos as objetivos_mod
+from leadhunter.config import RAIZ
 from leadhunter.models import (
     Base,
     Contacto,
@@ -504,3 +505,11 @@ def test_con_una_base_local_no_se_muestra_el_limite_de_supabase(cliente):
     """The 500 MB are Supabase's free plan; a local file has no such limit."""
     base = cliente.get("/api/resumen").json()["base"]
     assert base["limite_mb"] is None
+
+
+def test_el_campo_de_ciudad_dice_como_ver_las_opciones():
+    """The places are searched on Enter or on leaving the field, never while
+    typing (Nominatim forbids autocomplete): the field says so."""
+    html = (RAIZ / "leadhunter" / "web" / "panel.html").read_text(encoding="utf-8")
+    assert "Apretá Enter para ver las opciones" in html
+    assert "e.key === 'Enter'" in html

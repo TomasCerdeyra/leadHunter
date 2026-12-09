@@ -264,7 +264,9 @@ async def _comparar(ctx: Contexto) -> Resultado:
     presupuesto = ctx.numero("presupuesto", 12)
 
     ctx.progreso(f"preguntándole a cada proveedor por {rubro} en {ciudad}")
-    coberturas = await comparar(rubro, ciudad, get_config().pais, presupuesto)
+    from ..pais import pais_de_busqueda
+
+    coberturas = await comparar(rubro, ciudad, pais_de_busqueda(), presupuesto)
 
     filas = []
     for c in coberturas:

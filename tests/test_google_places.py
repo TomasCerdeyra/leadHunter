@@ -178,7 +178,7 @@ async def test_la_auditoria_no_pisa_la_vitalidad_de_google(base, monkeypatch):
         def __init__(self, *a, **kw):
             pass
 
-        async def auditar(self, web, tel, redes):
+        async def auditar(self, web, tel, redes, pais=None):
             return auditado
 
         async def cerrar(self):

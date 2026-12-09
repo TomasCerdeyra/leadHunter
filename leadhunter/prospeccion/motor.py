@@ -10,6 +10,7 @@ from ..db import sesion
 from ..emails import es_email_util, normalizar_email
 from ..logging_setup import get_logger
 from ..models import ESCALA_VITALIDAD, Fuente, Lead, Resena, Visto, Vitalidad, ahora
+from ..pais import pais_de_busqueda
 from ..puntaje import calcular_puntaje, puntaje_de_lead
 from .base import NegocioCrudo, Proveedor, Zona
 from .clasificador import clasificar, es_lead
@@ -89,6 +90,7 @@ async def barrer_zona(
     rubros: list[str] | None = None,
     progreso: dict | None = None,
     informar=None,
+    zona: Zona | None = None,
 ) -> ResultadoProspeccion:
     """Barre una ciudad entera. El rubro se asigna clasificando la categoría.
 
@@ -105,6 +107,7 @@ async def barrer_zona(
         rubros=rubros,
         progreso=progreso,
         informar=informar,
+        zona=zona,
     )
 
 
@@ -116,6 +119,7 @@ async def prospectar(
     rubros: list[str] | None = None,
     progreso: dict | None = None,
     informar=None,
+    zona: Zona | None = None,
 ) -> ResultadoProspeccion:
     """Busca en una ciudad y guarda los que no teníamos.
 
@@ -123,7 +127,6 @@ async def prospectar(
     según su categoría. Con un rubro puntual se comporta como antes, que sirve
     para probar algo suelto desde la terminal.
     """
-    c = get_config()
     rubro_obj = buscar_rubro(rubro) if isinstance(rubro, str) else rubro
     propio = proveedor is None
     proveedor = proveedor or crear_proveedor()
@@ -135,7 +138,10 @@ async def prospectar(
     )
 
     try:
-        zona: Zona = await geocodificar(ciudad, c.pais)
+        # `zona` is the place already fixed for the city (see
+        # `objetivos.zona_de`); without one, the name is looked up.
+        if zona is None:
+            zona = await geocodificar(ciudad, pais_de_busqueda())
         if rubros is not None:
             proveedor.rubros_a_barrer = rubros
         if progreso is not None:

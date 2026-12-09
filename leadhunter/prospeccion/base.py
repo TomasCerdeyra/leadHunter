@@ -26,6 +26,8 @@ class Zona:
     lon_min: float
     lat_max: float
     lon_max: float
+    # ISO code of the country the zone is in ("AR"); empty when unknown.
+    pais: str = ""
 
     @property
     def centro(self) -> tuple[float, float]:

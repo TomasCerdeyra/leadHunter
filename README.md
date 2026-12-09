@@ -71,11 +71,13 @@ LeadHunter viene con un tope de **200 pedidos por día y 900 por mes**, para que
 
 Como referencia, con 900 pedidos se encuentran unos **2.500 negocios**. Depende de la ciudad: donde hay más comercios juntos, cada pedido trae más.
 
+En el mismo cartel podés elegir el **país donde buscás**. Es opcional: con «Todos los países», al escribir una ciudad te muestra las opciones de cada país. Con un país elegido, la búsqueda es más rápida y solo te muestra ciudades de ahí.
+
 ![Cartel para configurar los pedidos a Google](docs/img/configuracion.png)
 
 ### 2. Barrer una ciudad
 
-En **Barrer**, escribí la ciudad (por ejemplo `San Pedro, Buenos Aires`), cuántos pedidos a Google querés gastar, y tocá **Barrer**. Cuando termina, LeadHunter revisa solo la web de cada negocio nuevo.
+En **Barrer**, escribí la ciudad (por ejemplo `San Pedro, Buenos Aires`), cuántos pedidos a Google querés gastar, y tocá **Barrer**. Escribí el nombre completo de la ciudad y apretá Enter para ver los lugares que coinciden. Si hay varios lugares con ese nombre, te muestra las opciones con su provincia y su país para que elijas el correcto. Funciona en cualquier país, sin configurar nada. Cuando termina, LeadHunter revisa solo la web de cada negocio nuevo.
 
 Si los pedidos se terminan antes, la ciudad queda **en curso**: **Seguir** continúa desde donde quedó, sin volver a pagar lo ya buscado.
 

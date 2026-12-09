@@ -68,7 +68,7 @@ def _mockear_auditoria(monkeypatch, telefono):
         def __init__(self, *a, **kw):
             pass
 
-        async def auditar(self, web, tel, redes):
+        async def auditar(self, web, tel, redes, pais=None):
             return ResultadoAuditoria(
                 diagnostico=Diagnostico.SOLO_REDES,
                 detalle={"nota": "solo instagram"},
@@ -173,7 +173,7 @@ def _mockear_auditoria_con_mail_web(monkeypatch, telefono, diagnostico=Diagnosti
         def __init__(self, *a, **kw):
             pass
 
-        async def auditar(self, web, tel, redes):
+        async def auditar(self, web, tel, redes, pais=None):
             return ResultadoAuditoria(
                 diagnostico=diagnostico,
                 detalle={

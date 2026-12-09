@@ -17,7 +17,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse, Response
-from pydantic import BaseModel, StrictBool, StrictInt
+from pydantic import BaseModel, Field, StrictBool, StrictInt
 from sqlalchemy import String, cast, func, literal, or_, select
 from sqlalchemy.orm import joinedload
 
@@ -72,6 +72,11 @@ class TopesGoogle(BaseModel):
     mensual: StrictInt
     # Required to go past Google's free tier: see `cuota.guardar_topes_google`.
     acepto_cobro: StrictBool = False
+
+
+class PaisElegido(BaseModel):
+    # A two-letter code, or "" for every country (see `pais.guardar_pais`).
+    pais: str = Field(max_length=2)
 
 
 class LargarAccion(BaseModel):
@@ -859,6 +864,39 @@ def crear_app() -> FastAPI:
         with base():
             borrar_topes_google()
             return _topes()
+
+    def _pais() -> dict:
+        from ..pais import pais_de_busqueda, pais_desde_panel, paises_validos
+
+        return {
+            "pais": pais_de_busqueda(),
+            "desde_panel": pais_desde_panel(),
+            "paises": paises_validos(),
+        }
+
+    @app.get("/api/config/pais")
+    def ver_pais():
+        with base():
+            return _pais()
+
+    @app.post("/api/config/pais")
+    def cambiar_pais(elegido: PaisElegido):
+        from ..pais import guardar_pais
+
+        with base():
+            try:
+                guardar_pais(elegido.pais)
+            except ValueError as e:
+                raise HTTPException(400, str(e)) from e
+            return _pais()
+
+    @app.delete("/api/config/pais")
+    def olvidar_pais():
+        from ..pais import borrar_pais
+
+        with base():
+            borrar_pais()
+            return _pais()
 
     # ------------------------------------------------------------- acciones
 

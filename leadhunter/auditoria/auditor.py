@@ -35,6 +35,7 @@ from .telefono import (
     extraer_telefonos_de_texto,
     normalizar_telefono,
     numero_desde_link_whatsapp,
+    pais_del_telefono,
 )
 
 log = get_logger(__name__)
@@ -261,7 +262,8 @@ class Auditor:
         timeout: float = 15.0,
         pais: str = "AR",
     ) -> None:
-        self._pais = pais
+        # Last resort, for a business whose country nothing says.
+        self._pais = pais or "AR"
         self._timeout = timeout
         self._semaforo = asyncio.Semaphore(concurrencia)
         cabeceras = {"User-Agent": USER_AGENT, "Accept-Language": "es-AR,es;q=0.9"}
@@ -291,13 +293,17 @@ class Auditor:
         sitio_web: str | None,
         telefono_original: str | None = None,
         redes_conocidas: dict[str, str] | None = None,
+        pais: str | None = None,
     ) -> ResultadoAuditoria:
+        """`pais` is the business's country when known (its city's). The phone
+        Google gave, written with its +code, says it best and wins."""
         redes = dict(redes_conocidas or {})
+        pais = pais_del_telefono(telefono_original) or pais or self._pais
 
         # Teléfono de arranque: el que dio el proveedor. Puede mejorarse después
         # si el sitio publica un link de WhatsApp.
         telefono, es_movil, origen = None, False, "ninguno"
-        if telefono_original and (norm := normalizar_telefono(telefono_original, self._pais)):
+        if telefono_original and (norm := normalizar_telefono(telefono_original, pais)):
             telefono, es_movil = norm
             origen = "proveedor"
 
@@ -324,7 +330,7 @@ class Auditor:
 
         # --- Con sitio web: se lo mira ---
         async with self._semaforo:
-            analisis = await self._analizar_sitio(sitio_web)
+            analisis = await self._analizar_sitio(sitio_web, pais)
 
         detalle = analisis["detalle"]
         redes.update(analisis["redes"])
@@ -340,7 +346,7 @@ class Auditor:
             # The first one that parses: an unreadable first one must not hide
             # a good second one.
             for crudo in analisis["telefonos_html"]:
-                if norm := normalizar_telefono(crudo, self._pais):
+                if norm := normalizar_telefono(crudo, pais):
                     telefono, es_movil = norm
                     origen = "html_web"
                     break
@@ -363,7 +369,8 @@ class Auditor:
 
     # ------------------------------------------------------------------ web
 
-    async def _analizar_sitio(self, url: str) -> dict:
+    async def _analizar_sitio(self, url: str, pais: str | None = None) -> dict:
+        pais = pais or self._pais
         url = normalizar_url(url)
         detalle: dict = {"tiene_web": True, "url": url}
         salida = {
@@ -420,7 +427,7 @@ class Auditor:
             if tipo_final == "whatsapp":
                 # A wa.link that lands on WhatsApp: the number it opens is the
                 # best phone there is, the owner published it for chatting.
-                salida["telefono_whatsapp"] = numero_desde_link_whatsapp(limpia, self._pais)
+                salida["telefono_whatsapp"] = numero_desde_link_whatsapp(limpia, pais)
             elif tipo_final and tipo_final != "web":
                 salida["redes"][tipo_final] = limpia
             return salida
@@ -480,7 +487,7 @@ class Auditor:
         detalle["contenido_minimo"] = len(texto_plano) < 300 and not detalle["armada_con_js"]
 
         # --- Contacto ---
-        self._extraer_contacto(sopa, html, texto_plano, salida)
+        self._extraer_contacto(sopa, html, texto_plano, salida, pais)
 
         # Si la home no dio teléfono o no dio mail, vale una segunda request a
         # la página de contacto: es donde suelen estar los datos de verdad.
@@ -488,7 +495,7 @@ class Auditor:
         if sin_telefono or not salida["emails"]:
             if url_contacto := self._buscar_pagina_contacto(sopa, str(r.url)):
                 detalle["visito_pagina_contacto"] = url_contacto
-                await self._raspar_pagina_contacto(url_contacto, salida)
+                await self._raspar_pagina_contacto(url_contacto, salida, pais)
 
         detalle["tiene_whatsapp_en_web"] = salida["telefono_whatsapp"] is not None
         detalle["redes_en_web"] = list(salida["redes"])
@@ -498,7 +505,7 @@ class Auditor:
         return salida
 
     def _extraer_contacto(
-        self, sopa: BeautifulSoup, html: str, texto_plano: str, salida: dict
+        self, sopa: BeautifulSoup, html: str, texto_plano: str, salida: dict, pais: str
     ) -> None:
         """Junta teléfonos, WhatsApp y redes de una página ya descargada."""
         for a in sopa.find_all("a", href=True):
@@ -508,7 +515,7 @@ class Auditor:
                 continue
             tipo, limpia = clasificar_url(href)
             if tipo == "whatsapp":
-                if numero := numero_desde_link_whatsapp(limpia, self._pais):
+                if numero := numero_desde_link_whatsapp(limpia, pais):
                     salida["telefono_whatsapp"] = salida["telefono_whatsapp"] or numero
             elif tipo and tipo != "web":
                 salida["redes"].setdefault(tipo, limpia)
@@ -516,13 +523,13 @@ class Auditor:
         # Barrido del HTML crudo: agarra los wa.me escondidos en JS y JSON-LD.
         if not salida["telefono_whatsapp"]:
             for crudo in PATRON_WHATSAPP.findall(html):
-                numero = numero_desde_link_whatsapp(f"wa.me/{crudo}", self._pais)
+                numero = numero_desde_link_whatsapp(f"wa.me/{crudo}", pais)
                 if numero:
                     salida["telefono_whatsapp"] = numero
                     break
 
         if not salida["telefonos_html"]:
-            salida["telefonos_html"] = extraer_telefonos_de_texto(texto_plano, self._pais)
+            salida["telefonos_html"] = extraer_telefonos_de_texto(texto_plano, pais)
 
         # Emails: `mailto:` links first (the owner chose to publish them), then
         # addresses written in the visible text.
@@ -553,7 +560,7 @@ class Auditor:
                     return destino
         return None
 
-    async def _raspar_pagina_contacto(self, url: str, salida: dict) -> None:
+    async def _raspar_pagina_contacto(self, url: str, salida: dict, pais: str) -> None:
         try:
             try:
                 r = await self._cliente.get(url)
@@ -564,7 +571,7 @@ class Auditor:
             if r.status_code >= 400:
                 return
             sopa = BeautifulSoup(r.text, "lxml")
-            self._extraer_contacto(sopa, r.text, sopa.get_text(" ", strip=True), salida)
+            self._extraer_contacto(sopa, r.text, sopa.get_text(" ", strip=True), salida, pais)
         except Exception as e:  # noqa: BLE001 - la página de contacto es opcional
             log.debug("No se pudo leer la página de contacto %s: %s", url, e)
 

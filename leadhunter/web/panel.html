@@ -141,6 +141,9 @@
   .form-barrido { display: grid; grid-template-columns: 1fr 140px auto; gap: 10px; }
   .form-barrido input { min-height: 48px; font-size: 16px; }
   .form-barrido button { min-height: 48px; padding: 0 28px; font-size: 16px; }
+  .lugares:not(:empty) { margin-top: 10px; }
+  .aviso-enter { color: var(--acento); }
+  .lugares label { display: flex; gap: 8px; align-items: center; padding: 6px 0; cursor: pointer; }
   .avanzadas { margin-top: 14px; }
   .avanzadas > div { margin-top: 12px; display: flex; flex-direction: column; gap: 12px; }
   .rubros-elegir { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 12px; font-size: 13px; }
@@ -326,6 +329,7 @@
         <input id="bPresupuesto" type="number" min="1" step="1" value="100" title="Pedidos a Google">
         <button id="btnBarrer" class="primario">Barrer</button>
       </div>
+      <div class="lugares chico" id="bLugares"></div>
       <div class="chico tenue" style="margin-top:8px">El número es cuántos pedidos a Google gastar. Cada pedido trae hasta 20 negocios.</div>
 
       <details class="avanzadas" id="bAvanzadas">
@@ -436,6 +440,12 @@
       <button class="mini" onclick="topesRecomendados()">Volver a lo recomendado</button>
       <span id="cfgNota" class="chico tenue"></span>
     </div>
+    <h2 style="margin:22px 0 8px">País donde buscás</h2>
+    <select id="cfgPais" onchange="guardarPais()" aria-label="País donde buscás">
+      <option value="">Todos los países</option>
+    </select>
+    <p class="tenue chico" style="margin-bottom:0">Con un país, las ciudades se buscan solo ahí y las opciones aparecen
+      más rápido. Con «Todos los países» te mostramos las de cada país y elegís.</p>
   </div>
 </div>
 
@@ -889,9 +899,65 @@ function pintarCiudades(d) {
     : '<div class="caja vacio"><b>Todavía no barriste ninguna ciudad</b>Escribí una arriba y apretá Barrer.</div>';
 }
 
-async function largarBarrido(ciudad, presupuesto, rubros, filtros = {}, modo = 'zona') {
+// The place to sweep. Searched once the name is written (on change, or when
+// Barrer is pressed), never letter by letter: Nominatim forbids autocomplete.
+let lugares = { texto: '', opciones: [], elegido: null, buscando: null };
+
+function ciudadGuardada(texto) {
+  const t = texto.trim().toLowerCase();
+  return ultimoBarrido && ultimoBarrido.ciudades.find(c => c.ciudad.toLowerCase() === t);
+}
+
+function pintarLugares() {
+  const caja = $('#bLugares');
+  const { opciones, elegido } = lugares;
+  if (!lugares.texto) { caja.innerHTML = ''; return; }
+  if (ciudadGuardada(lugares.texto)) {
+    caja.innerHTML = '<span class="tenue">Ya la barriste: sigue donde quedó.</span>';
+    return;
+  }
+  if (!opciones.length) {
+    caja.innerHTML = `<span style="color:var(--peligro)">No encontramos ninguna ciudad con ese nombre. Escribilo completo, y si hace falta agregale la provincia.</span>`;
+    return;
+  }
+  const titulo = opciones.length > 1 ? '¿Cuál de estos lugares?' : 'Se va a barrer:';
+  caja.innerHTML = `<div class="tenue">${titulo}</div>` + opciones.map((o, i) => `<label>
+      <input type="radio" name="bLugar" value="${i}" ${o === elegido ? 'checked' : ''}> ${esc(o.nombre)}</label>`).join('');
+  for (const r of caja.querySelectorAll('input[name="bLugar"]')) {
+    r.onchange = () => { lugares.elegido = opciones[parseInt(r.value, 10)]; };
+  }
+}
+
+// The options for what is written now (null for a city already swept).
+async function buscarLugares() {
+  const texto = $('#bCiudad').value.trim();
+  if (!texto || ciudadGuardada(texto)) {
+    lugares = { texto, opciones: [], elegido: null, buscando: null };
+    pintarLugares();
+    return null;
+  }
+  if (texto === lugares.texto) {
+    if (!lugares.buscando) pintarLugares();
+    return lugares.buscando || lugares.opciones;
+  }
+  lugares = { texto, opciones: [], elegido: null, buscando: null };
+  $('#bLugares').innerHTML = '<span class="tenue">Buscando el lugar…</span>';
+  lugares.buscando = api('/api/lugares?q=' + encodeURIComponent(texto))
+    .then(d => d.lugares)
+    .catch(e => { alFallar(e); return []; });
+  const opciones = await lugares.buscando;
+  if (lugares.texto !== texto) return [];  // the name changed meanwhile
+  lugares.opciones = opciones;
+  lugares.elegido = opciones[0] || null;
+  lugares.buscando = null;
+  pintarLugares();
+  return opciones;
+}
+
+async function largarBarrido(ciudad, presupuesto, rubros, filtros = {}, modo = 'zona', lugar = null) {
   // The zone sweep takes no rubros and no filters: the API rejects them.
   const cuerpo = modo === 'zona' ? { ciudad, presupuesto, modo } : { ciudad, presupuesto, rubros, ...filtros, modo };
+  if (lugar) cuerpo.lugar = lugar;
   try {
     const r = await api('/api/barrido', JSON_POST(cuerpo));
     if (r.lanzado === false) avisar(r.mensaje);
@@ -930,19 +996,41 @@ async function seguirBarrido() {
   ajustarRefresco();
 }
 
-$('#btnBarrer').onclick = () => {
+$('#btnBarrer').onclick = async () => {
   const ciudad = $('#bCiudad').value.trim();
   if (!ciudad) return avisar('Escribí una ciudad', 'error');
   const presupuesto = parseInt($('#bPresupuesto').value, 10);
   if (!(presupuesto >= 1)) return avisar('Poné al menos un pedido', 'error');
-  largarBarrido(ciudad, presupuesto, rubrosElegidos(), filtrosBarrido(), modoBarrido());
+  let lugar = null;
+  if (!ciudadGuardada(ciudad)) {
+    const nuevas = ciudad !== lugares.texto || lugares.buscando;
+    const opciones = await buscarLugares();
+    if (!opciones || !opciones.length) return;
+    // Several places with that name and none picked yet: the owner chooses.
+    if (nuevas && opciones.length > 1) return avisar('Elegí cuál de los lugares querés barrer');
+    lugar = lugares.elegido;
+    // The city is saved under the picked name: the field shows it too.
+    if (lugar) $('#bCiudad').value = lugar.nombre;
+  }
+  largarBarrido(lugar ? lugar.nombre : ciudad, presupuesto, rubrosElegidos(), filtrosBarrido(), modoBarrido(), lugar);
 };
 for (const r of document.querySelectorAll('input[name="bModo"]')) r.onchange = pintarModoBarrido;
 pintarModoBarrido();
 $('#bFiltrosCaja').onchange = contarFiltros;
 $('#bRubros').onchange = contarRubros;
 $('#bPresupuesto').oninput = () => { $('#bPresupuesto').dataset.tocado = '1'; };
-$('#bCiudad').onchange = () => { if (ultimoBarrido) pintarFormularioBarrido(ultimoBarrido); };
+$('#bCiudad').onchange = () => {
+  if (ultimoBarrido) pintarFormularioBarrido(ultimoBarrido);
+  buscarLugares();
+};
+// Options for another name would be misleading: gone as soon as it changes.
+$('#bCiudad').oninput = () => {
+  const texto = $('#bCiudad').value.trim();
+  if (texto === lugares.texto) return;
+  $('#bLugares').innerHTML = texto && !ciudadGuardada(texto)
+    ? '<b class="aviso-enter">↵ Apretá Enter para ver las opciones</b> <span class="tenue">(con el nombre completo de la ciudad)</span>' : '';
+};
+$('#bCiudad').onkeydown = e => { if (e.key === 'Enter') buscarLugares(); };
 $('#btnRubrosNinguno').onclick = () => {
   for (const x of document.querySelectorAll('#bRubros input')) x.checked = false;
   contarRubros();
@@ -1036,6 +1124,27 @@ const CONFIG_VISTA = 'leadhunter.config-vista';
 async function abrirConfig() {
   $('#config').hidden = false;
   try { pintarTopes(await api('/api/config/google')); } catch (e) { alFallar(e); }
+  try { pintarPais(await api('/api/config/pais')); } catch (e) { alFallar(e); }
+}
+
+// Country names in Spanish come from the browser: the server only sends codes.
+function pintarPais(d) {
+  const nombres = new Intl.DisplayNames(['es'], { type: 'region' });
+  const opciones = d.paises
+    .map(c => ({ c, n: nombres.of(c) }))
+    .filter(x => x.n && x.n !== x.c)
+    .sort((a, b) => a.n.localeCompare(b.n, 'es'));
+  $('#cfgPais').innerHTML = '<option value="">Todos los países</option>' +
+    opciones.map(x => `<option value="${esc(x.c)}">${esc(x.n)}</option>`).join('');
+  $('#cfgPais').value = d.pais;
+}
+
+async function guardarPais() {
+  try {
+    const d = await api('/api/config/pais', JSON_POST({ pais: $('#cfgPais').value }));
+    pintarPais(d);
+    avisar(d.pais ? `Las ciudades se buscan en ${new Intl.DisplayNames(['es'], { type: 'region' }).of(d.pais)}` : 'Las ciudades se buscan en todos los países');
+  } catch (e) { alFallar(e); }
 }
 
 function cerrarConfig() {

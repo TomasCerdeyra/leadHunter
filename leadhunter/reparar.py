@@ -9,7 +9,6 @@ from dataclasses import dataclass, field
 
 from sqlalchemy import select
 
-from .config import get_config
 from .db import sesion
 from .logging_setup import get_logger
 from .models import Lead
@@ -166,7 +165,9 @@ async def rediagnosticar_web_vieja(
         concurrencia,
         "simulación" if dry_run else "aplicando",
     )
-    auditor = Auditor(concurrencia=concurrencia, pais=get_config().pais)
+    from .pais import pais_de_busqueda
+
+    auditor = Auditor(concurrencia=concurrencia, pais=pais_de_busqueda())
     delta_prioridad = (
         PRIORIDAD_DIAGNOSTICO[Diagnostico.WEB_VIEJA] - PRIORIDAD_DIAGNOSTICO[Diagnostico.WEB_OK]
     ) * 10

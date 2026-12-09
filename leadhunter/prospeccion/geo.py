@@ -11,6 +11,8 @@ Overpass no tiene ese techo, así que ahí el grillado no se usa.
 
 import asyncio
 import math
+import time
+from dataclasses import dataclass
 
 import httpx
 
@@ -24,6 +26,8 @@ NOMINATIM = "https://nominatim.openstreetmap.org/search"
 # La política de uso de Nominatim pide User-Agent identificable y 1 request/seg.
 USER_AGENT = "LeadHunter/0.1 (prospeccion local; contacto via github)"
 _candado_nominatim = asyncio.Lock()
+# When the last request left (time.monotonic), to keep them a second apart.
+_ultimo_pedido = 0.0
 
 METROS_POR_GRADO_LAT = 111_320.0
 
@@ -32,37 +36,109 @@ def _metros_por_grado_lon(lat: float) -> float:
     return METROS_POR_GRADO_LAT * math.cos(math.radians(lat))
 
 
-async def geocodificar(ciudad: str, pais: str = "AR") -> Zona:
-    """Convierte 'La Plata' en una caja delimitadora usando Nominatim (gratis)."""
-    async with _candado_nominatim:
-        async with httpx.AsyncClient(timeout=20, headers={"User-Agent": USER_AGENT}) as cliente:
-            r = await cliente.get(
-                NOMINATIM,
-                params={
-                    "q": ciudad,
-                    "countrycodes": pais.lower(),
-                    "format": "jsonv2",
-                    "limit": 1,
-                },
-            )
-            r.raise_for_status()
-            datos = r.json()
-        await asyncio.sleep(1.0)  # respetar el rate limit
+# Place types Nominatim gives for a town or city, in the order a name is read.
+CLAVES_DE_LOCALIDAD = ("city", "town", "village", "municipality", "hamlet", "suburb", "county")
 
-    if not datos:
-        raise ValueError(f"No se encontró la ciudad {ciudad!r} en {pais}")
+# Nominatim's policy forbids asking the same thing over and over: a search the
+# panel already made is answered from here.
+_lugares_en_memoria: dict[tuple[str, str], list["Lugar"]] = {}
 
-    d = datos[0]
-    # Nominatim devuelve boundingbox como [sur, norte, oeste, este] en strings.
+
+@dataclass(frozen=True)
+class Lugar:
+    """One answer to "where is this?": what to show, its country and its box."""
+
+    nombre: str  # "Rosario, Santa Fe, Argentina"
+    pais: str  # ISO code, "AR"
+    caja: tuple[float, float, float, float]  # south, west, north, east
+
+
+def _lugar(d: dict) -> Lugar:
+    """The place's own name first, then where it is: a neighbourhood shows the
+    city it belongs to, never only that city's name."""
+    direccion = d.get("address") or {}
+    localidad = next((direccion[k] for k in CLAVES_DE_LOCALIDAD if direccion.get(k)), None)
+    partes = [d.get("name") or localidad or d.get("display_name", "").split(",")[0]]
+    for parte in (localidad, direccion.get("state"), direccion.get("country")):
+        if parte and parte not in partes:
+            partes.append(parte)
+    # Nominatim gives boundingbox as [south, north, west, east], in strings.
     sur, norte, oeste, este = (float(x) for x in d["boundingbox"])
-    zona = Zona(
-        nombre=ciudad,
-        lat_min=sur,
-        lon_min=oeste,
-        lat_max=norte,
-        lon_max=este,
+    return Lugar(
+        nombre=", ".join(p.strip() for p in partes if p),
+        pais=(direccion.get("country_code") or "").upper(),
+        caja=(sur, oeste, norte, este),
     )
-    log.info("Geocodificado %r -> %s (%s)", ciudad, zona, d.get("display_name", "")[:60])
+
+
+async def buscar_lugares(texto: str, pais: str | None = None, limite: int = 5) -> list[Lugar]:
+    """The places that `texto` can be, each with its country.
+
+    `pais` limits the search to that country; None takes the PAIS setting, and
+    an empty one searches the whole world. One request per search: the policy
+    of Nominatim forbids searching letter by letter, so the panel asks once
+    the name is written.
+    """
+    from ..pais import pais_de_busqueda
+
+    if pais is None:
+        pais = pais_de_busqueda()
+    clave = (" ".join(texto.lower().split()), pais.lower())
+    if not clave[0]:
+        return []
+    if clave in _lugares_en_memoria:
+        return _lugares_en_memoria[clave]
+
+    params = {
+        "q": texto.strip(),
+        "format": "jsonv2",
+        "addressdetails": 1,
+        "limit": limite,
+        "accept-language": "es",  # "Filipinas", not "Philippines"
+        # Towns and cities only. Without it "Rosa" brings streets called Rosa,
+        # and sweeping one would sweep a single street.
+        "featureType": "settlement",
+    }
+    if pais:
+        params["countrycodes"] = pais.lower()
+    global _ultimo_pedido
+    async with _candado_nominatim:
+        # One request per second, as Nominatim asks: the wait goes before the
+        # next request, so a search is answered as soon as it arrives.
+        espera = 1.0 - (time.monotonic() - _ultimo_pedido)
+        if espera > 0:
+            await asyncio.sleep(espera)
+        try:
+            async with httpx.AsyncClient(timeout=20, headers={"User-Agent": USER_AGENT}) as cliente:
+                r = await cliente.get(NOMINATIM, params=params)
+                r.raise_for_status()
+                datos = r.json()
+        finally:
+            _ultimo_pedido = time.monotonic()
+
+    lugares: list[Lugar] = []
+    for d in datos:
+        lugar = _lugar(d)
+        if lugar.nombre not in {x.nombre for x in lugares}:
+            lugares.append(lugar)
+    _lugares_en_memoria[clave] = lugares
+    return lugares
+
+
+async def geocodificar(ciudad: str, pais: str = "") -> Zona:
+    """Convierte 'La Plata' en una caja delimitadora usando Nominatim (gratis).
+
+    Con `pais` vacío busca en todo el mundo; la zona trae el país del lugar
+    encontrado.
+    """
+    lugares = await buscar_lugares(ciudad, pais, limite=1)
+    if not lugares:
+        donde = f" en {pais}" if pais else ""
+        raise ValueError(f"No se encontró la ciudad {ciudad!r}{donde}")
+
+    lugar = lugares[0]
+    zona = Zona(ciudad, *lugar.caja, pais=lugar.pais)
+    log.info("Geocodificado %r -> %s (%s)", ciudad, zona, lugar.nombre)
     return zona
 
 

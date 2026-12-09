@@ -119,8 +119,10 @@ def base(monkeypatch):
     monkeypatch.setattr(db, "_engine", engine)
     monkeypatch.setattr(db, "_Sesion", sessionmaker(bind=engine, expire_on_commit=False))
 
-    async def sin_geocoding(ciudad, pais="AR"):
-        return Zona(ciudad, ZONA.lat_min, ZONA.lon_min, ZONA.lat_max, ZONA.lon_max)
+    async def sin_geocoding(ciudad, pais=""):
+        # A geocoded place always carries its country, so regionCode does not
+        # depend on the PAIS of whoever runs the tests.
+        return Zona(ciudad, ZONA.lat_min, ZONA.lon_min, ZONA.lat_max, ZONA.lon_max, pais="AR")
 
     monkeypatch.setattr(motor, "geocodificar", sin_geocoding)
     monkeypatch.setattr(rubros, "RUBROS", {"carniceria": rubros.RUBROS["carniceria"]})

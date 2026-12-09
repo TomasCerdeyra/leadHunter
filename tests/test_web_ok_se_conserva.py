@@ -83,7 +83,7 @@ def _mockear_auditoria_web_ok(monkeypatch, telefono: str | None = TELEFONO):
         def __init__(self, *a, **kw):
             pass
 
-        async def auditar(self, web, tel, redes):
+        async def auditar(self, web, tel, redes, pais=None):
             return ResultadoAuditoria(
                 diagnostico=Diagnostico.WEB_OK,
                 detalle={"https": True, "segundos_carga": 1.2},

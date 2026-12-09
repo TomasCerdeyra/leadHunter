@@ -286,7 +286,7 @@ async def test_un_web_vieja_se_conserva_entero_y_sin_mensaje(base, monkeypatch):
         def __init__(self, *a, **kw):
             pass
 
-        async def auditar(self, web, tel, redes):
+        async def auditar(self, web, tel, redes, pais=None):
             return ResultadoAuditoria(
                 diagnostico=Diagnostico.WEB_VIEJA,
                 detalle={

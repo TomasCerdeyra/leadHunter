@@ -33,6 +33,7 @@ from ..config import get_config
 from ..cuota import ControlDeCuota, CuotaAgotada, topes_google
 from ..logging_setup import get_logger
 from ..models import DIAS_ACTIVO, Vitalidad
+from ..pais import pais_de_busqueda
 from . import rubros as catalogo
 from .base import NegocioCrudo, Proveedor, Zona
 from .clasificador import rubro_de_tipo_google
@@ -488,7 +489,7 @@ class ProveedorGooglePlaces(Proveedor):
             variable_env_mensual="el tope por mes en Configuración (⚙)",
         )
         self._cuota_diaria = diario
-        self._pais = c.pais
+        self._pais = pais_de_busqueda()
         self._lado_celda_m = lado_celda_m
         self._cliente = httpx.AsyncClient(
             timeout=30,
@@ -546,6 +547,8 @@ class ProveedorGooglePlaces(Proveedor):
         With `modo == "zona"` and no rubro it sweeps the whole zone instead:
         see `_barrer_por_zona`.
         """
+        if zona.pais:  # the place's own country, over the PAIS setting
+            self._pais = zona.pais
         if rubro is None and self.modo == "zona":
             return await self._barrer_por_zona(zona)
         celdas = dividir_en_celdas(zona, self._lado_celda_m)
@@ -677,7 +680,7 @@ class ProveedorGooglePlaces(Proveedor):
             "maxResultCount": TOPE_CERCANOS,
             "rankPreference": "DISTANCE",
             "languageCode": "es",
-            "regionCode": self._pais,
+            **({"regionCode": self._pais} if self._pais else {}),
             "locationRestriction": {
                 "circle": {
                     "center": {"latitude": lat, "longitude": lon},
@@ -736,7 +739,7 @@ class ProveedorGooglePlaces(Proveedor):
             cuerpo: dict = {
                 "textQuery": rubro.consulta_google,
                 "languageCode": "es",
-                "regionCode": self._pais,
+                **({"regionCode": self._pais} if self._pais else {}),
                 "pageSize": 20,
                 # Restriction, not bias: results outside the cell are not
                 # returned (and not paid for). A bias let a Baradero sweep

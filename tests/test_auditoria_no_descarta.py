@@ -61,7 +61,7 @@ def _mockear_auditor(monkeypatch, *, diagnostico, telefono=None, redes=None):
         def __init__(self, *a, **kw):
             pass
 
-        async def auditar(self, web, tel, redes_in):
+        async def auditar(self, web, tel, redes_in, pais=None):
             return ResultadoAuditoria(
                 diagnostico=diagnostico,
                 detalle={},

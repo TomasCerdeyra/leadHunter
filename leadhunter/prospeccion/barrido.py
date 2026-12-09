@@ -194,7 +194,7 @@ async def barrer_ciudad(
         resultado.pendientes = pendientes
         resultado.mensaje = (
             f"La base está al {porcentaje:.0f}%: no se barre para no llenarla. "
-            "Liberá espacio (Acciones → Liberar espacio en la base) y probá de nuevo."
+            "Liberá espacio en tu base de datos y probá de nuevo."
         )
         return resultado
 
@@ -216,6 +216,7 @@ async def barrer_ciudad(
             rubros=pendientes,
             progreso=progreso,
             informar=informar,
+            zona=await objetivos_mod.zona_de(objetivo),
         )
     finally:
         await proveedor.cerrar()
@@ -290,7 +291,7 @@ async def _barrer_por_zona(
     if frenar:
         resultado.mensaje = (
             f"La base está al {porcentaje:.0f}%: no se barre para no llenarla. "
-            "Liberá espacio (Acciones → Liberar espacio en la base) y probá de nuevo."
+            "Liberá espacio en tu base de datos y probá de nuevo."
         )
         return resultado
 
@@ -305,6 +306,7 @@ async def _barrer_por_zona(
             proveedor=proveedor,
             progreso={"zona_pendiente": objetivo.zona_pendiente},
             informar=informar,
+            zona=await objetivos_mod.zona_de(objetivo),
         )
     finally:
         await proveedor.cerrar()

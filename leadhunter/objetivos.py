@@ -54,6 +54,10 @@ class Objetivo:
     # Zone sweep: cells not searched yet, as [lat_min, lon_min, lat_max,
     # lon_max]. None = never swept by zone; [] = the whole zone is done.
     zona_pendiente: list[list[float]] | None = None
+    # The place itself, fixed when it is first looked up: its country code and
+    # its box as [south, west, north, east]. None on cities saved before that.
+    pais: str | None = None
+    caja: list[float] | None = None
 
     @property
     def fecha_ultima(self) -> datetime | None:
@@ -173,12 +177,13 @@ async def motivo_por_el_que_no_sirve(ciudad: str) -> str | None:
                 "ciudades: se barren enteras y el rubro se asigna solo."
             )
 
+    from .pais import pais_de_busqueda
     from .prospeccion.geo import geocodificar
 
     try:
-        await geocodificar(ciudad)
+        await geocodificar(ciudad, pais_de_busqueda())
     except ValueError:
-        return f"No se encontró {ciudad!r} como lugar en Argentina. Revisá cómo está escrito."
+        return f"No se encontró {ciudad!r} como lugar. Revisá cómo está escrito."
     except Exception as e:  # noqa: BLE001 - Nominatim caído no debe bloquear la carga
         log.warning("No se pudo verificar %r contra Nominatim: %s", ciudad, e)
     return None
@@ -197,14 +202,59 @@ def buscar(objetivos: list[Objetivo], ciudad: str) -> Objetivo | None:
     return next((o for o in objetivos if o.ciudad.strip().lower() == clave), None)
 
 
-def asegurar(ciudad: str) -> Objetivo:
-    """The stored city, adding it first if it is new."""
+def paises() -> dict[str, str]:
+    """City (lowercase) -> its country code, for the cities that know theirs.
+
+    Only reads: without an objetivos.json there is nothing to say, and creating
+    one here would be a side effect of auditing.
+    """
+    if not ARCHIVO.exists():
+        return {}
+    return {o.ciudad.strip().lower(): o.pais for o in cargar() if o.pais}
+
+
+def asegurar(
+    ciudad: str, pais: str | None = None, caja: tuple[float, ...] | list[float] | None = None
+) -> Objetivo:
+    """The stored city, adding it first if it is new.
+
+    `pais` and `caja` are the place picked in the panel; a city already stored
+    keeps its own.
+    """
     objetivos = cargar()
     objetivo = buscar(objetivos, ciudad)
     if objetivo is None:
-        objetivo = Objetivo(ciudad=ciudad.strip())
+        objetivo = Objetivo(
+            ciudad=ciudad.strip(), pais=pais, caja=list(caja) if caja is not None else None
+        )
         guardar(objetivos + [objetivo])
     return objetivo
+
+
+async def zona_de(objetivo: Objetivo):
+    """Where to sweep `objetivo`: its saved place, or looked up and then saved.
+
+    A city swept before places were saved was found in Argentina, when that was
+    the only country: without a country chosen it keeps being looked up there. A
+    new one is looked up in the chosen country (`pais.pais_de_busqueda`), or
+    anywhere when there is none.
+    """
+    from .pais import pais_de_busqueda
+    from .prospeccion import motor
+    from .prospeccion.base import Zona
+
+    if objetivo.caja:
+        return Zona(objetivo.ciudad, *objetivo.caja, pais=objetivo.pais or "")
+
+    pais = pais_de_busqueda() or ("AR" if objetivo.ultima_corrida else "")
+    zona = await motor.geocodificar(objetivo.ciudad, pais)
+    objetivos = cargar()
+    guardado = buscar(objetivos, objetivo.ciudad)
+    if guardado is not None:
+        guardado.pais = zona.pais or pais or None
+        guardado.caja = [zona.lat_min, zona.lon_min, zona.lat_max, zona.lon_max]
+        guardar(objetivos)
+    return zona
 
 
 def registrar_barrido(

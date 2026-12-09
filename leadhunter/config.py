@@ -72,7 +72,14 @@ class Config(BaseSettings):
     freno_base_por_ciento: int = 90
 
     # --- Negocio ---
-    pais: str = "AR"
+    # Country to search in, as its two-letter code ("AR"). Empty = any country:
+    # each place carries its own, detected when it is looked up.
+    pais: str = ""
+
+    @field_validator("pais")
+    @classmethod
+    def _pais_en_mayusculas(cls, v: str) -> str:
+        return v.strip().upper()
 
     @field_validator("database_url")
     @classmethod

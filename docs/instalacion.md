@@ -62,13 +62,15 @@ GOOGLE_MAPS_API_KEY=AIza...
 
 Nada más. La base de datos es un archivo, `leadhunter.db`, que se crea solo en la carpeta del proyecto. Todo lo demás ya tiene un valor razonable. Cada línea del archivo explica para qué sirve.
 
-**Si no estás en Argentina**, agregá el código de tu país (dos letras):
+**El país no hace falta configurarlo.** Cuando escribís una ciudad en el panel, LeadHunter la busca en todo el mundo y te muestra las opciones: "Rosario, Santa Fe, Argentina", "Rosario, Colonia, Uruguay"... Elegís una y el país sale de ahí. Con ese país se busca en Google y se leen los teléfonos de esos negocios.
+
+Si siempre buscás en el mismo país, elegilo en el engranaje ⚙ del panel, en **País donde buscás**: las opciones aparecen más rápido y solo de ese país. También se puede fijar en el `.env` con su código de dos letras (lo que elijas en el panel tiene prioridad):
 
 ```ini
-PAIS=MX
+PAIS=AR
 ```
 
-Con eso, la ciudad que escribas en el panel se busca en tu país. Cualquier ciudad o pueblo sirve, no hay una lista fija. Las que ya barriste aparecen como sugerencia para elegirlas más rápido.
+Cualquier ciudad o pueblo sirve, no hay una lista fija. Las que ya barriste aparecen como sugerencia para elegirlas más rápido.
 
 > **Importante:** el `.env` tiene tus claves. No lo compartas ni lo subas a ningún repositorio (el proyecto ya lo ignora en git).
 

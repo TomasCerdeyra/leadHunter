@@ -83,6 +83,38 @@ def es_hosting_gratuito(url: str) -> bool:
     return any(host == h or host.endswith("." + h) for h in HOSTINGS_GRATUITOS)
 
 
+# Sites that host a page ABOUT the business but are not the business's own
+# website: directory listings, booking and menu platforms, an insurer's page for
+# its local agent, a business guide. All of them were found in the "website"
+# field of real leads. Commercially it is the same as having no website: the
+# business rents a corner of someone else's site, like an Instagram profile.
+#
+# Store builders (Tiendanube, Empretienda) are NOT here: that store is the
+# business's own, see `HOSTINGS_GRATUITOS`.
+PLATAFORMAS_AJENAS = (
+    # Not "gob.ar": most government websites are the agency's own site, and
+    # marking them "no website" made public offices look like sales leads.
+    "laguiaclub.com",
+    "gurugo.com.ar",
+    "farmaciasdeturnoen.com",
+    "fu.do",  # restaurant menus
+    "restosimple.com",
+    "turnosconqr.com",  # appointment booking
+    "agendapro.com",
+    "drapp.com.ar",
+    "myposyshop.com",
+    "sancristobal.com.ar",  # insurers' pages for their agents
+    "lasegunda.com.ar",
+    "lasegundaonline.com.ar",
+    "w.app",  # WhatsApp link pages
+)
+
+
+def es_plataforma_ajena(url: str) -> bool:
+    host = dominio(url)
+    return any(host == p or host.endswith("." + p) for p in PLATAFORMAS_AJENAS)
+
+
 def es_red_social(url: str) -> bool:
     tipo, _ = clasificar_url(url)
     return tipo is not None and tipo != "web"

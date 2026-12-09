@@ -67,6 +67,13 @@ flowchart TD
 | `WEB_VIEJA` | Anda, pero es de hace más de 10 años | Para remodelar |
 | `WEB_OK` | Anda bien | No |
 
+Algunos casos que parecen una web y no lo son, o que parecen rotos y no lo están:
+
+- **No es su web.** Si la "web" es una ficha en una guía, un menú en una plataforma de pedidos o una página de turnos, cuenta como `SIN_WEB` (o `SOLO_REDES` si tiene un perfil con nombre). Lo mismo si el dominio solo redirige a Instagram o a WhatsApp. En ese último caso, el número de WhatsApp queda como teléfono del negocio.
+- **Tienda cerrada.** Una tienda online dada de baja o suspendida cuenta como `SIN_WEB`.
+- **Armada con JavaScript.** Muchas webs modernas llegan vacías y se completan en el navegador. A esas no se las marca por tener poco texto.
+- **Protegida contra robots.** Si la web muestra un control anti-robots, está viva pero no se puede revisar. Queda como `WEB_OK`, no como caída.
+
 En la misma visita busca **teléfonos, email, Instagram, Facebook y WhatsApp** publicados en la web. Ningún teléfono se pierde: si la web no tiene, queda el que dio Google.
 
 Solo se descarta un negocio sin **ninguna** forma de contacto.

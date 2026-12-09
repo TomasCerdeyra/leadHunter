@@ -42,6 +42,7 @@ Todos se corren con `uv run leadhunter <comando>`. Para ver las opciones de cada
 | `purgar` | Borra los datos de Google de más de 30 días y compacta los descartados (`--dry-run` para contar sin borrar) |
 | `rediagnosticar` | Recalcula los `SOLO_REDES` si cambia el criterio (`--aplicar` para guardar) |
 | `rediagnosticar-web-vieja` | Busca webs viejas entre las que estaban OK (`--aplicar` para guardar) |
+| `reauditar-webs` | Vuelve a revisar las webs de los negocios guardados con el criterio actual (`--aplicar` para guardar; apagá el agente antes) |
 | `ubicar-ciudades` | Ubica las ciudades del catálogo en el mapa, para sugerirlas por cercanía |
 | `comparar` | Compara qué fuente de datos trae más negocios con contacto |
 

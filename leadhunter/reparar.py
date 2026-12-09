@@ -5,7 +5,7 @@ older ones up to date without a new sweep.
 """
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from sqlalchemy import select
 
@@ -254,4 +254,98 @@ async def rediagnosticar_web_vieja(
         await auditor.cerrar()
 
     log.info(str(resumen))
+    return resumen
+
+
+# --------------------------------------------------------------------------
+# Re-audit of saved websites
+# --------------------------------------------------------------------------
+
+
+@dataclass
+class ResumenReauditoria:
+    a_revisar: int = 0
+    # "WEB_DEFICIENTE -> SIN_WEB": how many. Only the leads that changed.
+    cambios: dict[str, int] = field(default_factory=dict)
+
+    def __str__(self) -> str:
+        if not self.cambios:
+            return f"Leads con web a revisar: {self.a_revisar}. Ninguno cambió de diagnóstico."
+        lineas = "\n".join(
+            f"  {n:>4}  {cambio}" for cambio, n in sorted(self.cambios.items(), key=lambda c: -c[1])
+        )
+        return f"Leads con web revisados: {self.a_revisar}. Cambiaron:\n{lineas}"
+
+
+async def reauditar_webs(dry_run: bool = True, concurrencia: int = 8) -> ResumenReauditoria:
+    """Audit again every saved lead that has a website, with today's criteria.
+
+    Unlike `rediagnosticar_web_vieja`, the lead goes through the whole audit
+    again: it is put back in the audit queue and `auditar_pendientes` takes it
+    like a new one. That is the only correct path when a lead may move between
+    sellable and not sellable, because becoming a lead means getting its
+    `Contacto` and its email, and leaving means not keeping them.
+
+    Before going back to the queue, the lead keeps only what the provider
+    gave: its email and the networks that did not come from the website. The
+    rest was the old audit's reading of the page, and part of it is wrong by
+    definition: the networks scraped from a directory listing are the
+    directory's, not the business's.
+
+    Stop the agent first: it audits the same queue.
+    """
+    from .auditoria.proceso import auditar_pendientes
+    from .models import EstadoLead
+
+    resumen = ResumenReauditoria()
+    with sesion() as s:
+        candidatos = s.scalars(
+            select(Lead)
+            .where(
+                Lead.sitio_web.is_not(None),
+                Lead.estado.in_(
+                    [EstadoLead.AUDITADO, EstadoLead.NO_VENDIBLE, EstadoLead.ERROR_AUDITORIA]
+                ),
+            )
+            .order_by(Lead.id)
+        )
+        # Filtered here and not in SQL: JSON queries differ between SQLite and
+        # Postgres.
+        elegidos = [l for l in candidatos if (l.detalle_diagnostico or {}).get("tiene_web")]
+        resumen.a_revisar = len(elegidos)
+        antes = {l.id: l.diagnostico.value if l.diagnostico else "-" for l in elegidos}
+        if dry_run:
+            return resumen
+
+        for lead in elegidos:
+            detalle = lead.detalle_diagnostico or {}
+            de_la_web = set(detalle.get("redes_en_web") or [])
+            limpio: dict = {
+                "redes": {
+                    red: url
+                    for red, url in (detalle.get("redes") or {}).items()
+                    if red not in de_la_web
+                }
+            }
+            if detalle.get("email"):
+                limpio["email"] = detalle["email"]
+            lead.detalle_diagnostico = limpio
+            lead.estado = EstadoLead.NUEVO
+            lead.intentos_auditoria = 0
+            lead.ultimo_error = None
+            lead.contacto = None
+            lead.contacto_email = None
+
+    log.info("Volviendo a auditar %d leads con web", len(antes))
+    while (await auditar_pendientes(limite=TANDA, concurrencia=concurrencia)).procesados:
+        pass
+
+    with sesion() as s:
+        for lead_id, previo in antes.items():
+            lead = s.get(Lead, lead_id)
+            # A lead with no way to reach it is archived by the audit.
+            despues = lead.diagnostico.value if lead and lead.diagnostico else "archivado"
+            if despues != previo:
+                cambio = f"{previo} -> {despues}"
+                resumen.cambios[cambio] = resumen.cambios.get(cambio, 0) + 1
     return resumen

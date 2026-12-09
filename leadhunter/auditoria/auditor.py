@@ -15,7 +15,7 @@ import asyncio
 import re
 import time
 from dataclasses import dataclass, field
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlparse
 
 import httpx
 from bs4 import BeautifulSoup
@@ -26,6 +26,7 @@ from ..models import DIAGNOSTICOS_VENDIBLES, PRIORIDAD_DIAGNOSTICO, Diagnostico,
 from ..prospeccion.urls import (
     clasificar_url,
     es_hosting_gratuito,
+    es_plataforma_ajena,
     filtrar_redes_verificables,
     normalizar_url,
 )
@@ -56,6 +57,33 @@ FRASES_EN_CONSTRUCCION = (
     "sitio en mantenimiento",
     "página en construcción",
 )
+
+# An online store the platform switched off: the domain still answers, but
+# there is nothing to buy. Commercially it is the same as having no website.
+FRASES_TIENDA_CERRADA = (
+    "tienda fue momentáneamente suspendida",
+    "tienda fue momentaneamente suspendida",
+    "tienda fue dada de baja",
+    "tienda se encuentra momentáneamente desactivada",
+    "tienda se encuentra momentaneamente desactivada",
+)
+
+# Pages a host puts in front of the site to keep bots out. The site is alive
+# and someone pays for it, but what we downloaded is the check, not the site:
+# judging it ("minimal content", "no viewport") would be judging the wall.
+MARCAS_DESAFIO_ANTI_BOT = (
+    "checking your browser before accessing",
+    "/hcdn-cgi/jschallenge",  # Hostinger
+    "cf-browser-verification",
+    "/cdn-cgi/challenge-platform",
+    "attention required! | cloudflare",
+)
+
+# Containers where a JavaScript framework mounts the whole page. Without
+# running JavaScript the page looks empty, but it is not.
+MONTAJES_DE_JS = ("root", "app", "__next", "__nuxt", "___gatsby", "svelte")
+# Site builders whose pages are rendered in the browser.
+GENERADORES_CON_JS = ("wix", "hostinger horizons", "v0.app", "framer", "webflow")
 
 MARCAS_DOMINIO_PARKEADO = (
     "this domain is for sale",
@@ -210,6 +238,22 @@ class ResultadoAuditoria:
         return self.diagnostico in DIAGNOSTICOS_VENDIBLES and self.telefono_e164 is not None
 
 
+def _es_desafio_anti_bot(r: httpx.Response) -> bool:
+    # The whole page: Hostinger's challenge script comes after 40 KB of markup.
+    html = r.text.lower()
+    return any(m in html for m in MARCAS_DESAFIO_ANTI_BOT)
+
+
+def _armada_con_js(sopa: BeautifulSoup, html_bajo: str, generador: str | None) -> bool:
+    if any(sopa.find(id=m) is not None for m in MONTAJES_DE_JS):
+        return True
+    if "/_next/" in html_bajo or "/_nuxt/" in html_bajo:
+        return True
+    if any("javascript" in n.get_text(" ").lower() for n in sopa.find_all("noscript")):
+        return True
+    return any(g in (generador or "").lower() for g in GENERADORES_CON_JS)
+
+
 class Auditor:
     def __init__(
         self,
@@ -301,8 +345,14 @@ class Auditor:
                     origen = "html_web"
                     break
 
+        diagnostico = self._diagnosticar(detalle)
+        # Same rule as a lead with no website at all: a profile that can be
+        # named makes it SOLO_REDES.
+        if detalle.get("plataforma_ajena") and filtrar_redes_verificables(redes):
+            diagnostico = Diagnostico.SOLO_REDES
+
         return ResultadoAuditoria(
-            diagnostico=self._diagnosticar(detalle),
+            diagnostico=diagnostico,
             detalle=detalle,
             telefono_e164=telefono,
             telefono_es_movil=es_movil,
@@ -323,6 +373,12 @@ class Auditor:
             "telefonos_html": [],
             "emails": [],
         }
+
+        # A directory listing or a booking page is not worth a request: it is
+        # not the business's website, whatever it shows.
+        if es_plataforma_ajena(url):
+            detalle["plataforma_ajena"] = True
+            return salida
 
         inicio = time.monotonic()
         try:
@@ -353,6 +409,22 @@ class Auditor:
                 return salida
 
         segundos = time.monotonic() - inicio
+
+        # The domain only redirects somewhere else: to an Instagram profile or
+        # to a page on a platform. Checked before `responde`, because what
+        # answered is that platform, not a host the business pays for.
+        url_final = str(r.url)
+        tipo_final, limpia = clasificar_url(url_final)
+        if es_plataforma_ajena(url_final) or (tipo_final and tipo_final != "web"):
+            detalle.update(plataforma_ajena=True, url_final=url_final)
+            if tipo_final == "whatsapp":
+                # A wa.link that lands on WhatsApp: the number it opens is the
+                # best phone there is, the owner published it for chatting.
+                salida["telefono_whatsapp"] = numero_desde_link_whatsapp(limpia, self._pais)
+            elif tipo_final and tipo_final != "web":
+                salida["redes"][tipo_final] = limpia
+            return salida
+
         detalle.update(
             responde=True,
             status=r.status_code,
@@ -361,6 +433,10 @@ class Auditor:
             https=str(r.url).startswith("https://"),
             lenta=segundos > SEGUNDOS_LENTO,
         )
+
+        if _es_desafio_anti_bot(r):
+            detalle.update(bloqueo_anti_bot=True, motivo="bloqueo anti-bot")
+            return salida
 
         if r.status_code >= 400:
             detalle["motivo"] = f"HTTP {r.status_code}"
@@ -382,7 +458,10 @@ class Auditor:
         detalle["en_construccion"] = any(f in texto_bajo for f in FRASES_EN_CONSTRUCCION)
         detalle["dominio_parkeado"] = any(m in html_bajo for m in MARCAS_DOMINIO_PARKEADO)
         detalle["hosting_gratuito"] = es_hosting_gratuito(str(r.url))
-        detalle["contenido_minimo"] = len(texto_plano) < 300
+        detalle["tienda_cerrada"] = any(f in texto_bajo for f in FRASES_TIENDA_CERRADA) or (
+            # Shopify sends every visitor of a store that is not open to /password.
+            urlparse(url_final).path.rstrip("/").endswith("/password")
+        )
         detalle["palabras"] = len(texto_plano.split())
 
         # --- Señales de antigüedad ---
@@ -392,6 +471,13 @@ class Auditor:
         # cliente del producto de remodelación— de una moderna. Ver
         # `antiguedad.py`, incluido por qué el umbral no está calibrado.
         detalle.update(senales_de_antiguedad(sopa, html, texto_plano))
+
+        # Little text means a thin page only when the text is all there is. A
+        # page built with JavaScript arrives empty and fills itself in the
+        # browser; measured on the real base, those were half of the sites
+        # reported as "minimal content", including brand new ones.
+        detalle["armada_con_js"] = _armada_con_js(sopa, html_bajo, detalle.get("generador"))
+        detalle["contenido_minimo"] = len(texto_plano) < 300 and not detalle["armada_con_js"]
 
         # --- Contacto ---
         self._extraer_contacto(sopa, html, texto_plano, salida)
@@ -484,15 +570,23 @@ class Auditor:
 
     @staticmethod
     def _diagnosticar(detalle: dict) -> Diagnostico:
-        if not detalle.get("tiene_web"):
+        if not detalle.get("tiene_web") or detalle.get("plataforma_ajena"):
             return Diagnostico.SIN_WEB
         if not detalle.get("responde"):
             return Diagnostico.WEB_CAIDA
+        # Alive but unreadable: nothing measurable to sell, so it is kept like
+        # a sound website instead of being reported as down.
+        if detalle.get("bloqueo_anti_bot"):
+            return Diagnostico.WEB_OK
         if detalle.get("status", 200) >= 400:
             return Diagnostico.WEB_CAIDA
-        # Un dominio parkeado o "en construcción" es, a los fines comerciales,
-        # exactamente lo mismo que no tener web.
-        if detalle.get("dominio_parkeado") or detalle.get("en_construccion"):
+        # Un dominio parkeado, "en construcción" o una tienda dada de baja es, a
+        # los fines comerciales, exactamente lo mismo que no tener web.
+        if (
+            detalle.get("dominio_parkeado")
+            or detalle.get("en_construccion")
+            or detalle.get("tienda_cerrada")
+        ):
             return Diagnostico.SIN_WEB
 
         problemas = [

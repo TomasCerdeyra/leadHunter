@@ -175,6 +175,30 @@ def rediagnosticar(
 
 
 @app.command()
+def reauditar_webs(
+    aplicar: Annotated[
+        bool, typer.Option("--aplicar", help="Escribir los cambios (sin esto sólo informa)")
+    ] = False,
+    concurrencia: Annotated[int, typer.Option(help="Sitios en paralelo")] = 8,
+) -> None:
+    """Vuelve a revisar las webs de los negocios guardados con el criterio actual.
+
+    Sirve cuando cambia cómo se diagnostica una web. Cada negocio con web pasa
+    otra vez por la auditoría completa, así que el que ahora resulta vendible
+    queda con su contacto. Apagá el agente antes: audita la misma cola.
+    """
+    from .reparar import reauditar_webs as reauditar
+
+    resumen = asyncio.run(reauditar(dry_run=not aplicar, concurrencia=concurrencia))
+    consola.print(f"\n[bold green]{resumen}[/]")
+    if not aplicar:
+        consola.print(
+            "\n[yellow]Esto fue una simulación: no se tocó nada.[/]\n"
+            "Para aplicarlo: [bold]uv run leadhunter reauditar-webs --aplicar[/]"
+        )
+
+
+@app.command()
 def rediagnosticar_web_vieja(
     aplicar: Annotated[
         bool, typer.Option("--aplicar", help="Escribir los cambios (sin esto sólo informa)")

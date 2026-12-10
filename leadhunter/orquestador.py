@@ -384,6 +384,6 @@ class Servicio:
         """Sostiene el loop mientras el bucle y el panel trabajan."""
         await self._al_arrancar()
         try:
-            await asyncio.Event().wait()  # hasta Ctrl-C o hasta que launchd lo baje
+            await asyncio.Event().wait()  # hasta Ctrl-C o hasta que el sistema lo baje
         finally:
             await self._al_parar()

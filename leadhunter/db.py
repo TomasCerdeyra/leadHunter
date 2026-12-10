@@ -286,9 +286,9 @@ def pausar_etapa(etapa: str, pausada: bool) -> set[str]:
     """Frena o suelta una etapa del bucle. Devuelve cómo quedaron todas.
 
     Va a la tabla `ajustes` y no a una variable del proceso a propósito: el
-    servicio se reinicia (launchd, un deploy, un Ctrl-C), y una pausa que se
-    olvida al reiniciar es peor que no tenerla — el dueño cree que la etapa
-    está frenada y en realidad volvió a correr sola.
+    servicio se reinicia (el sistema lo relanza, un deploy, un Ctrl-C), y una
+    pausa que se olvida al reiniciar es peor que no tenerla — el dueño cree que
+    la etapa está frenada y en realidad volvió a correr sola.
     """
     if etapa not in ETAPAS_DEL_BUCLE:
         raise ValueError(f"{etapa!r} no es una etapa del bucle")

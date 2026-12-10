@@ -74,7 +74,7 @@ class ProveedorOverture(Proveedor):
             self._con = duckdb.connect()
             self._con.execute("INSTALL httpfs; LOAD httpfs; SET s3_region='us-west-2';")
             # La barra de progreso de DuckDB escribe miles de líneas de escape
-            # ANSI y hace ilegible el log del servicio corriendo bajo launchd.
+            # ANSI y hace ilegible el log del servicio corriendo en segundo plano.
             self._con.execute("SET enable_progress_bar=false;")
         return self._con
 

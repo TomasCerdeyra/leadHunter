@@ -1,9 +1,9 @@
 """Quién puede entrar al panel.
 
 Mientras el panel escucha en 127.0.0.1 no hace falta contraseña: para llegarle
-hay que estar ya adentro de la Mac. Eso cambia en el momento en que se lo abre
-para verlo desde el celular — ahí cualquiera en la misma red llega, y el panel
-prende y apaga el agente, edita objetivos y corre acciones sobre la base.
+hay que estar ya adentro de la computadora. Eso cambia en el momento en que se
+lo abre para verlo desde el celular — ahí cualquiera en la misma red llega, y el
+panel prende y apaga el agente, edita objetivos y corre acciones sobre la base.
 
 Por eso `crear_app` se niega a arrancar escuchando fuera de localhost si no hay
 `PANEL_PASSWORD` en el `.env`. Es preferible un error claro al arrancar que un
@@ -40,7 +40,7 @@ def verificar_configuracion(c: Config) -> None:
         f"El panel está configurado para escuchar en {c.panel_host}, que lo deja "
         "accesible desde otras máquinas, y no tiene contraseña.\n"
         "Poné PANEL_PASSWORD en el .env, o dejá PANEL_HOST=127.0.0.1 para que "
-        "sólo se vea desde esta Mac."
+        "sólo se vea desde esta computadora."
     )
 
 

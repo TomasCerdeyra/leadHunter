@@ -45,9 +45,9 @@ class Config(BaseSettings):
 
     # --- Panel web ---
     # 127.0.0.1 a propósito: escuchando ahí, sólo llega quien ya está adentro de
-    # la Mac. Para verlo desde el celular hay que abrirlo (0.0.0.0), y entonces
-    # deja de haber nada que lo proteja — por eso `panel_password` pasa a ser
-    # obligatoria: el arranque se niega sin ella. Ver `web/seguridad.py`.
+    # la computadora. Para verlo desde el celular hay que abrirlo (0.0.0.0), y
+    # entonces deja de haber nada que lo proteja — por eso `panel_password` pasa
+    # a ser obligatoria: el arranque se niega sin ella. Ver `web/seguridad.py`.
     panel_host: str = "127.0.0.1"
     panel_puerto: int = 8777
     panel_usuario: str = "admin"

@@ -1,7 +1,7 @@
 """Logging único para todo el proyecto: lindo en consola, plano en archivo.
 
-El archivo importa porque el orquestador corre desatendido bajo launchd y la
-consola no la ve nadie.
+El archivo importa porque el orquestador puede correr desatendido como
+servicio en segundo plano, y ahí la consola no la ve nadie.
 """
 
 import logging

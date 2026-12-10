@@ -231,7 +231,7 @@ async def largar_barrido(pedido: PedidoBarrido):
     # would surface as "the sweep failed" instead of "Supabase is down".
     with base() as s:
         s.execute(select(literal(1))).scalar()
-        tope, por_que = barrido.presupuesto_efectivo(pedido.presupuesto)
+    tope, por_que = barrido.presupuesto_efectivo(pedido.presupuesto)
     if tope <= 0:
         raise HTTPException(400, por_que or "No quedan pedidos de Google.")
 

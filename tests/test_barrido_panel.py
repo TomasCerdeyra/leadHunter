@@ -64,6 +64,18 @@ def cliente(tmp_path, monkeypatch):
 
 
 @pytest.fixture
+def cliente_sqlite_en_archivo(tmp_path, monkeypatch):
+    """The local base as an install really uses it: a file, one connection per
+    session and BEGIN IMMEDIATE. StaticPool shares one connection and hides
+    two sessions waiting on each other."""
+    engine = db._engine_sqlite(f"sqlite:///{tmp_path / 'local.db'}")
+    __import__("leadhunter.models", fromlist=["Base"]).Base.metadata.create_all(engine)
+    _enchufar(monkeypatch, tmp_path, engine)
+    with TestClient(crear_app()) as c:
+        yield c
+
+
+@pytest.fixture
 def sin_key(tmp_path, monkeypatch):
     _enchufar(monkeypatch, tmp_path, _motor(), clave="")
     with TestClient(crear_app()) as c:
@@ -117,6 +129,25 @@ def test_largar_un_barrido_corre_en_segundo_plano(cliente, barrido_lento):
     soltar.set()
     _esperar(cliente, False)
     assert cliente.get("/api/barrido/estado").json()["resultado"]["titulo"] == "Listo"
+
+
+def test_largar_un_barrido_con_la_base_local_en_archivo_no_se_traba(
+    cliente_sqlite_en_archivo, barrido_lento
+):
+    """Regression: the budget was read inside the session that checks the
+    base, so with the local SQLite base the request waited 30 s on itself and
+    failed with "database is locked"."""
+    inicio = time.monotonic()
+
+    r = cliente_sqlite_en_archivo.post(
+        "/api/barrido", json={"ciudad": "La Plata", "presupuesto": 50, "rubros": ["gimnasio"]}
+    )
+
+    assert r.status_code == 202, r.text
+    assert time.monotonic() - inicio < 5
+    _esperar(cliente_sqlite_en_archivo, True)
+    barrido_lento[0].set()
+    _esperar(cliente_sqlite_en_archivo, False)
 
 
 def test_un_segundo_barrido_mientras_corre_otro_se_rechaza(cliente, barrido_lento):

@@ -120,6 +120,8 @@ uvx ruff check . && uvx ruff format --check .  # estilo
 
 Las pruebas corren en Linux, Windows y Mac en cada subida. Cómo funciona por dentro: [docs/como-funciona.md](docs/como-funciona.md).
 
+Los pull requests van a la rama **`develop`**, no a `main`: ahí se juntan los cambios y se prueban. `main` es la versión estable, la que baja quien instala el programa, y recibe lo de `develop` cuando está probado.
+
 ## Documentación
 
 | Guía | Qué tiene |

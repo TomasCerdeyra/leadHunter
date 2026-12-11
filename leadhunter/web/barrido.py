@@ -241,6 +241,10 @@ async def largar_barrido(pedido: PedidoBarrido):
         raise HTTPException(400, por_que or "No quedan pedidos de Google.")
 
     async def correr(ctx: Contexto) -> Resultado:
+        # Cleared here, once this sweep owns the lock: the live map must not show
+        # the previous sweep's cells under this one, and a launch rejected
+        # because another sweep runs must not blank that one's map.
+        en_vivo.limpiar()
         r = await barrido.barrer_ciudad(
             ciudad,
             pedido.presupuesto,
@@ -281,8 +285,6 @@ async def largar_barrido(pedido: PedidoBarrido):
         correr=correr,
     )
     ctx = Contexto({"ciudad": ciudad}, False, BARRIDO.progreso)
-    # The live map must not show the previous sweep's cells under this one.
-    en_vivo.limpiar()
     if not BARRIDO.largar(accion, ctx):
         raise HTTPException(409, "Ya hay un barrido corriendo. Esperá a que termine.")
     log.info("Barrido de %s largado desde el panel (hasta %d pedidos)", ciudad, tope)

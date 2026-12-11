@@ -474,3 +474,18 @@ async def test_el_estado_del_barrido_trae_la_zona_en_vivo(base):
     assert zona["ciudad"] == "Pueblo"
     assert len(zona["hechas"]) == len(CELDAS)
     assert corrida["zona_en_vivo"] == zona
+
+
+def test_un_barrido_rechazado_no_borra_el_mapa_del_que_corre(base, monkeypatch):
+    """A second launch gets 409 and leaves the running sweep's live map alone."""
+    from leadhunter.prospeccion import en_vivo
+
+    en_vivo.publicar("Pueblo", [-35.0, -58.0, -34.99, -57.99], None, [], [])
+    antes = en_vivo.estado()
+    monkeypatch.setattr(barrido_web.BARRIDO, "largar", lambda accion, ctx: False)
+
+    with TestClient(crear_app()) as c:
+        r = c.post("/api/barrido", json={"ciudad": "Pueblo", "presupuesto": 5, "modo": "zona"})
+
+    assert r.status_code == 409
+    assert en_vivo.estado() == antes

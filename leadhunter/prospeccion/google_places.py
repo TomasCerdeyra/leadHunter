@@ -34,6 +34,7 @@ from ..cuota import ControlDeCuota, CuotaAgotada, topes_google
 from ..logging_setup import get_logger
 from ..models import DIAS_ACTIVO, Vitalidad
 from ..pais import pais_de_busqueda
+from . import en_vivo
 from . import rubros as catalogo
 from .base import NegocioCrudo, Proveedor, Zona
 from .clasificador import rubro_de_tipo_google
@@ -433,6 +434,11 @@ def _medio_diagonal_m(celda: Zona) -> float:
     return math.hypot(alto, ancho) / 2
 
 
+def _como_lista(celda: Zona) -> list[float]:
+    """A cell as stored and published: south, west, north, east."""
+    return [celda.lat_min, celda.lon_min, celda.lat_max, celda.lon_max]
+
+
 def _adentro(negocio: NegocioCrudo, celda: Zona) -> bool:
     """The circle sticks out of the cell: what is outside belongs to a neighbor."""
     if negocio.lat is None or negocio.lon is None:
@@ -636,10 +642,23 @@ class ProveedorGooglePlaces(Proveedor):
             self._cuota_diaria,
         )
 
+        caja = [zona.lat_min, zona.lon_min, zona.lat_max, zona.lon_max]
+        hechas: list[list[float]] = []
+
+        def publicar(actual: Zona | None) -> None:
+            en_vivo.publicar(
+                zona.nombre,
+                caja,
+                _como_lista(actual) if actual else None,
+                hechas,
+                [_como_lista(c) for c in pendientes],
+            )
+
         encontrados: dict[str, NegocioCrudo] = {}
         try:
             while pendientes:
                 celda = pendientes[0]
+                publicar(celda)
                 if self.informar:
                     self.informar(
                         f"Toda la zona · {len(encontrados)} negocios · "
@@ -647,6 +666,7 @@ class ProveedorGooglePlaces(Proveedor):
                     )
                 lugares = await self._cercanos(celda)
                 pendientes.pop(0)
+                hechas.append(_como_lista(celda))
                 for place in lugares:
                     negocio = self._parsear(place)
                     if negocio is None or not _adentro(negocio, celda):
@@ -668,7 +688,8 @@ class ProveedorGooglePlaces(Proveedor):
             self.corte = f"Google no respondió: {e}"
             log.error("%s Se guarda lo juntado; quedan %d celdas.", self.corte, len(pendientes))
 
-        self.zona_pendiente = [[c.lat_min, c.lon_min, c.lat_max, c.lon_max] for c in pendientes]
+        publicar(None)
+        self.zona_pendiente = [_como_lista(c) for c in pendientes]
         log.info("Google: %d negocios únicos en %s", len(encontrados), zona.nombre)
         return list(encontrados.values())
 

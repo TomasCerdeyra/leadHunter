@@ -426,3 +426,51 @@ def test_el_estado_dice_como_va_la_zona_de_cada_ciudad(cliente):
     assert fila["ultimo_modo"] == "zona"
     assert fila["zona"] == {"empezada": True, "terminada": False, "celdas_pendientes": 3}
     assert fila["pendientes"] == 1
+
+
+# ------------------------------------------------------------- live map
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_el_barrido_por_zona_publica_la_celda_que_esta_mirando(base):
+    """S4 of odd/tasks/mapa.md: the panel's map follows the sweep cell by cell."""
+    from leadhunter.prospeccion import en_vivo
+
+    cercanos = respx.post(ENDPOINT_CERCANOS).mock(side_effect=_uno_por_celda)
+    vistos: list[dict] = []
+
+    await barrido.barrer_ciudad(
+        "Pueblo", 100, informar=lambda _texto: vistos.append(en_vivo.estado()), modo="zona"
+    )
+
+    # While it runs: the cell being searched is the one Google is asked about,
+    # and the searched ones pile up while the pending ones shrink.
+    assert [_centro_de(Zona("", *v["actual"])) for v in vistos] == list(
+        map(_centro, cercanos.calls)
+    )
+    assert [len(v["hechas"]) for v in vistos] == list(range(len(CELDAS)))
+    assert [len(v["pendientes"]) for v in vistos] == list(range(len(CELDAS), 0, -1))
+    assert all(
+        v["ciudad"] == "Pueblo" and v["caja"] == [-35.0, -58.0, -34.99, -57.99] for v in vistos
+    )
+
+    final = en_vivo.estado()
+    assert final["actual"] is None
+    assert final["pendientes"] == []
+    assert len(final["hechas"]) == len(CELDAS)
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_el_estado_del_barrido_trae_la_zona_en_vivo(base):
+    respx.post(ENDPOINT_CERCANOS).mock(side_effect=_uno_por_celda)
+    await barrido.barrer_ciudad("Pueblo", 100, modo="zona")
+
+    with TestClient(crear_app()) as c:
+        zona = c.get("/api/barrido/estado").json()["zona_en_vivo"]
+        corrida = c.get("/api/barrido").json()["corrida"]
+
+    assert zona["ciudad"] == "Pueblo"
+    assert len(zona["hechas"]) == len(CELDAS)
+    assert corrida["zona_en_vivo"] == zona

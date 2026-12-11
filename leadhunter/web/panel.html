@@ -394,6 +394,8 @@
         </div>
       </details>
       <div id="barridoCorrida"></div>
+      <div class="mapa" id="mapaBarrido" hidden style="margin-top:14px"></div>
+      <div class="tenue chico mapa-pie" id="mapaBarridoPie" hidden></div>
     </div>
 
     <div class="caja">
@@ -998,7 +1000,41 @@ function haceCuanto(iso) {
   return `hace ${Math.round(s / 86400)} días`;
 }
 
+// The zone sweep on a map: done cells green, pending grey, the current one amber.
+let mapaBarrido = null;
+let capaBarrido = null;
+let zonaEncuadrada = null;
+function pintarZonaEnVivo(z, corriendo) {
+  const ver = !!z;
+  $('#mapaBarrido').hidden = $('#mapaBarridoPie').hidden = !ver;
+  if (!ver) return;
+  if (!mapaBarrido) {
+    mapaBarrido = nuevoMapa('mapaBarrido');
+    capaBarrido = L.layerGroup().addTo(mapaBarrido);
+  }
+  mapaBarrido.invalidateSize();
+  capaBarrido.clearLayers();
+  const celda = (c, color, opacidad) => L.rectangle(rectangulo(c), {
+    color, weight: 1, fillColor: color, fillOpacity: opacidad, interactive: false,
+  }).addTo(capaBarrido);
+  L.rectangle(rectangulo(z.caja), { color: colorVar('--acento'), weight: 2, fill: false, interactive: false }).addTo(capaBarrido);
+  for (const c of z.hechas) celda(c, colorVar('--acento'), .25);
+  for (const c of z.pendientes) celda(c, colorVar('--tenue'), .3);
+  if (z.actual) celda(z.actual, colorVar('--alerta'), .6).bringToFront();
+  // Framed once per sweep: re-framing on every poll would undo the owner's zoom.
+  if (zonaEncuadrada !== z.ciudad) {
+    mapaBarrido.fitBounds(rectangulo(z.caja), { padding: [10, 10] });
+    zonaEncuadrada = z.ciudad;
+  }
+  const hechas = z.hechas.length;
+  const total = hechas + z.pendientes.length;
+  $('#mapaBarridoPie').textContent = `${z.ciudad}: ${num(hechas)} de ${num(total)} celdas miradas. `
+    + (corriendo && z.actual ? 'En amarillo, la que se está buscando ahora; ' : '')
+    + 'en verde lo ya barrido, en gris lo que falta.';
+}
+
 function pintarCorridaBarrido(c) {
+  pintarZonaEnVivo(c.zona_en_vivo, c.corriendo);
   const el = $('#barridoCorrida');
   if (c.corriendo) {
     el.innerHTML = `<div class="corrida"><div class="fila"><i class="punto on"></i><b>Barriendo…</b>

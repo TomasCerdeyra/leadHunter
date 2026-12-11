@@ -83,6 +83,8 @@ En el mismo cartel podés elegir el **país donde buscás**. Es opcional: con «
 
 En **Barrer**, escribí el nombre completo de la ciudad (por ejemplo `San Pedro`) y apretá Enter. Te muestra los lugares con ese nombre, con su provincia y su país, para que elijas el correcto. Después poné cuántos pedidos a Google querés gastar y tocá **Barrer**. Funciona en cualquier país, sin configurar nada. Cuando termina, LeadHunter revisa solo la web de cada negocio nuevo.
 
+Mientras barre la zona entera, un mapa muestra la ciudad partida en celdas: en verde lo ya barrido, en gris lo que falta y en amarillo la que está buscando en ese momento.
+
 Si los pedidos se terminan antes, la ciudad queda **en curso**: **Seguir** continúa desde donde quedó, sin volver a pagar lo ya buscado.
 
 ![Página para barrer una ciudad](docs/img/barrido.png)
@@ -90,6 +92,8 @@ Si los pedidos se terminan antes, la ciudad queda **en curso**: **Seguir** conti
 ### 3. Ver los prospectos
 
 En **Prospectos** están los negocios ordenados por puntaje: los de arriba son los que más necesitan una web y son más fáciles de contactar. Cada uno tiene botones para escribirle por WhatsApp o abrir su Instagram, y si lo tocás ves su ficha completa.
+
+**Ver mapa** muestra los mismos negocios de la lista sobre un mapa, con la zona de cada ciudad y, en gris, lo que todavía falta barrer. En la ficha de un negocio, **ver en el mapa** te lleva directo a él. El mapa es de OpenStreetMap y necesita internet.
 
 Con **Solo con celular** quedan los que tienen un número al que se puede escribir por WhatsApp.
 

@@ -21,7 +21,7 @@ from .. import objetivos as objetivos_mod
 from ..auditoria import proceso as auditoria_proceso
 from ..config import get_config
 from ..logging_setup import get_logger
-from ..prospeccion import barrido
+from ..prospeccion import barrido, en_vivo
 from ..prospeccion import rubros as catalogo
 from ..prospeccion.base import NIVELES_PRECIO
 from .acciones import Accion, Contexto, Corridas, Resultado
@@ -147,7 +147,7 @@ def estado_del_barrido():
             key=lambda f: f["ultima_corrida"] or "",
             reverse=True,
         ),
-        "corrida": BARRIDO.como_dict(),
+        "corrida": _corrida(),
     }
     try:
         with base():
@@ -157,10 +157,15 @@ def estado_del_barrido():
     return salida
 
 
+def _corrida() -> dict:
+    """The running sweep, plus where a zone sweep is for the live map."""
+    return {**BARRIDO.como_dict(), "zona_en_vivo": en_vivo.estado()}
+
+
 @router.get("/api/barrido/estado")
 def estado_de_la_corrida():
     """How the running sweep is going. Polled every few seconds: no database."""
-    return BARRIDO.como_dict()
+    return _corrida()
 
 
 @router.post("/api/barrido", status_code=202)
@@ -276,6 +281,8 @@ async def largar_barrido(pedido: PedidoBarrido):
         correr=correr,
     )
     ctx = Contexto({"ciudad": ciudad}, False, BARRIDO.progreso)
+    # The live map must not show the previous sweep's cells under this one.
+    en_vivo.limpiar()
     if not BARRIDO.largar(accion, ctx):
         raise HTTPException(409, "Ya hay un barrido corriendo. Esperá a que termine.")
     log.info("Barrido de %s largado desde el panel (hasta %d pedidos)", ciudad, tope)

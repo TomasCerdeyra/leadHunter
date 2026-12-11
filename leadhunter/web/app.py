@@ -40,6 +40,9 @@ log = get_logger(__name__)
 
 DIRECTORIO = Path(__file__).parent
 LIMITE_SUPABASE_MB = 500
+# Most markers the map draws at once. A city swept whole is a few thousand
+# businesses; past this the browser slows down and the dots hide each other.
+TOPE_MAPA = 5000
 
 # La `RachaDeFallos` del bucle, la inyecta el orquestador al arrancar. Si el
 # panel corre solo (`leadhunter panel`) queda en None y no se muestra nada.
@@ -562,6 +565,8 @@ def crear_app() -> FastAPI:
                         "rubro": l.rubro,
                         "rubro_etiqueta": etiqueta_rubro(l.rubro),
                         "ciudad": l.ciudad,
+                        "lat": l.lat,
+                        "lon": l.lon,
                         "estado": str(l.estado),
                         "diagnostico": str(l.diagnostico) if l.diagnostico else None,
                         "prioridad": l.prioridad,
@@ -603,6 +608,73 @@ def crear_app() -> FastAPI:
                     for l, _ in filas
                 ],
             }
+
+    @app.get("/api/mapa")
+    def mapa(
+        ciudad: str | None = None,
+        rubro: str | None = None,
+        estado: str | None = None,
+        diagnostico: str | None = None,
+        busca: str | None = None,
+        contacto: str | None = None,
+        puntaje_minimo: int = 0,
+        vitalidad: str | None = None,
+    ):
+        """What the map draws: the filtered leads that have a location, and the
+        zone of each city with the cells a zone sweep still has to search.
+
+        Same filters as `/api/leads`, so the map and the list show the same
+        businesses. Only the fields a marker needs travel: a few thousand full
+        leads would be megabytes for some dots.
+        """
+        w = _filtros(ciudad, rubro, estado, diagnostico, busca, contacto, puntaje_minimo, vitalidad)
+        w += [Lead.lat.is_not(None), Lead.lon.is_not(None)]
+        with base() as s:
+            filas = s.execute(
+                select(
+                    Lead.id,
+                    Lead.nombre,
+                    Lead.rubro,
+                    Lead.diagnostico,
+                    Lead.puntaje_ficha,
+                    Lead.lat,
+                    Lead.lon,
+                    func.count().over().label("total"),
+                )
+                .where(*w)
+                .order_by(*ORDENES["mejores"])
+                .limit(TOPE_MAPA)
+            ).all()
+        total = filas[0].total if filas else 0
+
+        zonas = [
+            {
+                "ciudad": o.ciudad,
+                "caja": o.caja,
+                "modo": o.ultimo_modo,
+                # Only a zone sweep records which cells it has not searched.
+                "pendientes": o.zona_pendiente if o.ultimo_modo == "zona" else [],
+            }
+            for o in objetivos_mod.cargar()
+            if o.caja and (not ciudad or o.ciudad == ciudad)
+        ]
+        return {
+            "total": total,
+            "recortado": total > len(filas),
+            "leads": [
+                {
+                    "id": f.id,
+                    "nombre": f.nombre,
+                    "rubro_etiqueta": etiqueta_rubro(f.rubro),
+                    "diagnostico": str(f.diagnostico) if f.diagnostico else None,
+                    "puntaje": f.puntaje_ficha,
+                    "lat": f.lat,
+                    "lon": f.lon,
+                }
+                for f in filas
+            ],
+            "zonas": zonas,
+        }
 
     @app.get("/api/facetas")
     def facetas(ciudad: str | None = None):

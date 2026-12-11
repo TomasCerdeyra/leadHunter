@@ -1,0 +1,126 @@
+"""Tests of the panel's map: the leads with coordinates and the swept zone.
+
+Same setup as test_panel.py: in-memory SQLite and a temporary objetivos.json.
+"""
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from leadhunter import db
+from leadhunter import objetivos as objetivos_mod
+from leadhunter.models import Base, Diagnostico, EstadoLead, Fuente, Lead
+from leadhunter.objetivos import Objetivo
+from leadhunter.web import app as app_mod
+from leadhunter.web import crear_app
+
+CAJA = [-33.71, -59.69, -33.66, -59.64]
+PENDIENTE = [-33.71, -59.69, -33.70, -59.68]
+
+
+@pytest.fixture
+def cliente(tmp_path, monkeypatch):
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
+    Base.metadata.create_all(engine)
+    Sesion = sessionmaker(bind=engine, expire_on_commit=False)
+    monkeypatch.setattr(db, "_engine", engine)
+    monkeypatch.setattr(db, "_Sesion", Sesion)
+    monkeypatch.setattr(objetivos_mod, "ARCHIVO", tmp_path / "objetivos.json")
+    objetivos_mod.guardar(
+        [
+            Objetivo(
+                ciudad="San Pedro",
+                caja=CAJA,
+                ultimo_modo="zona",
+                zona_pendiente=[PENDIENTE],
+            ),
+            Objetivo(ciudad="Baradero"),
+        ]
+    )
+    with TestClient(crear_app()) as c:
+        yield c
+
+
+def _lead(s, **kw) -> Lead:
+    base = dict(
+        fuente=Fuente.GOOGLE,
+        place_id="pid-1",
+        nombre="Full Gym",
+        rubro="gimnasio",
+        ciudad="San Pedro",
+        estado=EstadoLead.AUDITADO,
+        diagnostico=Diagnostico.SOLO_REDES,
+        lat=-33.68,
+        lon=-59.66,
+    )
+    lead = Lead(**{**base, **kw})
+    s.add(lead)
+    return lead
+
+
+def test_el_mapa_trae_solo_los_leads_con_coordenadas(cliente):
+    with db.sesion() as s:
+        _lead(s)
+        _lead(s, place_id="pid-2", nombre="Sin ubicación", lat=None, lon=None)
+
+    d = cliente.get("/api/mapa").json()
+
+    assert d["total"] == 1
+    assert d["recortado"] is False
+    [l] = d["leads"]
+    assert l["nombre"] == "Full Gym"
+    assert (l["lat"], l["lon"]) == (-33.68, -59.66)
+    assert l["rubro_etiqueta"]
+    assert "id" in l and "puntaje" in l and l["diagnostico"] == "SOLO_REDES"
+
+
+def test_el_mapa_usa_los_filtros_del_explorador(cliente):
+    with db.sesion() as s:
+        _lead(s)
+        _lead(s, place_id="pid-2", nombre="Otro", ciudad="Baradero")
+        _lead(s, place_id="pid-3", nombre="Nuevo", estado=EstadoLead.NUEVO)
+
+    d = cliente.get("/api/mapa", params={"ciudad": "San Pedro", "estado": "AUDITADO"}).json()
+
+    assert [l["nombre"] for l in d["leads"]] == ["Full Gym"]
+
+
+def test_el_mapa_avisa_cuando_recorta(cliente, monkeypatch):
+    monkeypatch.setattr(app_mod, "TOPE_MAPA", 1)
+    with db.sesion() as s:
+        _lead(s)
+        _lead(s, place_id="pid-2", nombre="Otro")
+
+    d = cliente.get("/api/mapa").json()
+
+    assert len(d["leads"]) == 1
+    assert d["total"] == 2
+    assert d["recortado"] is True
+
+
+def test_el_mapa_trae_la_zona_y_las_celdas_que_faltan(cliente):
+    d = cliente.get("/api/mapa", params={"ciudad": "San Pedro"}).json()
+
+    assert d["zonas"] == [
+        {"ciudad": "San Pedro", "caja": CAJA, "modo": "zona", "pendientes": [PENDIENTE]}
+    ]
+
+
+def test_sin_ciudad_el_mapa_trae_todas_las_zonas_conocidas(cliente):
+    """A city never located (no caja) has nothing to draw."""
+    d = cliente.get("/api/mapa").json()
+
+    assert [z["ciudad"] for z in d["zonas"]] == ["San Pedro"]
+
+
+def test_los_leads_del_explorador_traen_sus_coordenadas(cliente):
+    with db.sesion() as s:
+        _lead(s)
+
+    [l] = cliente.get("/api/leads").json()["items"]
+
+    assert (l["lat"], l["lon"]) == (-33.68, -59.66)

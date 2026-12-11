@@ -93,13 +93,15 @@ Si los pedidos se terminan antes, la ciudad queda **en curso**: **Seguir** conti
 
 En **Prospectos** están los negocios ordenados por puntaje: los de arriba son los que más necesitan una web y son más fáciles de contactar. Cada uno tiene botones para escribirle por WhatsApp o abrir su Instagram, y si lo tocás ves su ficha completa.
 
-**Ver mapa** muestra los mismos negocios de la lista sobre un mapa, con la zona de cada ciudad y, en gris, lo que todavía falta barrer. En la ficha de un negocio, **ver en el mapa** te lleva directo a él. El mapa es de OpenStreetMap y necesita internet.
-
 Con **Solo con celular** quedan los que tienen un número al que se puede escribir por WhatsApp.
 
 ![Lista de prospectos en el panel](docs/img/prospectos.png)
 
-### 4. Ver qué rubros conviene
+### 4. Recorrer el mapa
+
+En **Mapa** elegís una ciudad y ves sus prospectos sobre el mapa, con la zona barrida y, en gris, lo que todavía falta barrer. La lista de la izquierda muestra solo los negocios que se ven en el mapa, de mejor a peor puntaje: si acercás el mapa a un barrio, la lista queda en ese barrio. Si tocás un negocio de la lista, el mapa va hasta él. Si tocás un punto, se abre su tarjeta con el teléfono, el WhatsApp y sus redes. En la ficha de Prospectos, **ver en el mapa** te lleva directo a ese negocio. El mapa es de OpenStreetMap y necesita internet.
+
+### 5. Ver qué rubros conviene
 
 **Análisis** muestra, por ciudad, qué rubros tienen más negocios sin página web. Al final está el estado del programa: la base, el agente y la revisión de webs.
 

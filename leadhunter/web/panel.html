@@ -147,6 +147,26 @@
   .mapa .leaflet-popup-content-wrapper, .mapa .leaflet-popup-tip { background: var(--panel); color: var(--texto); }
   .mapa .leaflet-popup-content { margin: 10px 14px; font: 13px/1.45 inherit; }
   .mapa .leaflet-control-attribution { background: color-mix(in srgb, var(--panel) 85%, transparent); color: var(--tenue); }
+  .mapa .leaflet-popup-content { width: 270px; }
+  body[data-pagina="mapa"] main { max-width: 1600px; }
+  .mapa-pagina { display: grid; grid-template-columns: 360px 1fr; gap: 14px; height: calc(100vh - 130px); min-height: 520px; }
+  .mapa-pagina .mapa { height: 100%; margin: 0; }
+  .mapa-lado { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .mapa-lado select { width: 100%; }
+  .mapa-lista { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+  .punto-fila { display: grid; grid-template-columns: 38px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px;
+                background: var(--panel); border: 1px solid var(--borde); border-radius: 10px; cursor: pointer; }
+  .punto-fila:hover { border-color: color-mix(in srgb, var(--acento) 40%, var(--borde)); }
+  .punto-fila.elegido { border-color: var(--acento); background: var(--acento-suave); }
+  .punto-fila .puntaje { width: 36px; height: 36px; font-size: 14px; border-radius: 9px; }
+  .punto-fila .lead-nombre { font-size: 14px; line-height: 1.25; }
+  .punto-fila .boton-c { width: 32px; height: 32px; }
+  .tarjeta-mapa .cabeza { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
+  .tarjeta-mapa .puntaje { width: 38px; height: 38px; font-size: 15px; border-radius: 10px; flex: none; }
+  .tarjeta-mapa .lead-nombre { font-size: 14.5px; line-height: 1.25; }
+  .tarjeta-mapa .contactos { margin: 8px 0 6px; flex-wrap: wrap; }
+  .tarjeta-mapa .boton-c { width: 32px; height: 32px; }
+  .tarjeta-mapa .tm-dato { color: var(--tenue); font-size: 12.5px; }
   .paginado { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
 
   /* --------------------------------------------------------------- barrer */
@@ -250,7 +270,10 @@
     .ficha { padding-left: 16px; }
     .barra-rubro { grid-template-columns: 1fr; gap: 4px; }
     .barra-rubro .pct { text-align: left; }
-    .mapa { height: 320px; }
+    .mapa-pagina { grid-template-columns: 1fr; height: auto; }
+    .mapa-pagina .mapa { height: 55vh; order: -1; }
+    .mapa-lista { max-height: none; overflow: visible; }
+    .punto-fila .contactos, .tarjeta-mapa .contactos { grid-column: auto; }
   }
 </style>
 <script>
@@ -328,15 +351,35 @@
 
     <div class="fila" style="justify-content:space-between;margin-bottom:10px">
       <span class="tenue chico" id="cuentaLeads"></span>
-      <button class="mini" id="btnMapa" onclick="alternarMapa()">Ver mapa</button>
     </div>
-    <div class="mapa" id="mapaLeads" hidden></div>
-    <div class="tenue chico mapa-pie" id="mapaPie" hidden></div>
     <div class="lista" id="listaLeads"></div>
     <div class="paginado">
       <button class="mini" id="btnPrev">‹ Anterior</button>
       <span class="tenue chico" id="numPagina"></span>
       <button class="mini" id="btnNext">Siguiente ›</button>
+    </div>
+  </section>
+
+  <!-- ============================================================= mapa -->
+  <section class="pagina" id="pg-mapa">
+    <div class="mapa-pagina">
+      <aside class="mapa-lado">
+        <label class="campo">Ciudad
+          <select id="mCiudad"></select>
+        </label>
+        <div class="fila">
+          <select id="mPuntaje" style="flex:1">
+            <option value="">Cualquier puntaje</option>
+            <option value="70">70 o más</option>
+            <option value="80">80 o más</option>
+            <option value="90">90 o más</option>
+          </select>
+          <label class="interruptor"><input type="checkbox" id="mCelular"> Solo con celular</label>
+        </div>
+        <div class="tenue chico" id="mCuenta"></div>
+        <div class="mapa-lista" id="mLista"></div>
+      </aside>
+      <div class="mapa" id="mapaGrande"></div>
     </div>
   </section>
 
@@ -501,6 +544,7 @@ const JSON_POST = cuerpo => ({ method: 'POST', headers: { 'Content-Type': 'appli
 
 const PAGINAS = {
   prospectos: { nombre: 'Prospectos', cargar: () => cargarProspectos() },
+  mapa: { nombre: 'Mapa', cargar: () => cargarPaginaMapa() },
   barrido: { nombre: 'Barrer', cargar: () => cargarBarrido() },
   analisis: { nombre: 'Análisis', cargar: () => Promise.all([cargarAnalisis(), cargarMantenimiento()]) },
 };
@@ -515,6 +559,7 @@ function paginaActual() {
 
 function cargarPagina() {
   const actual = paginaActual();
+  document.body.dataset.pagina = actual;
   for (const clave of Object.keys(PAGINAS)) {
     document.getElementById(`pg-${clave}`).classList.toggle('activa', clave === actual);
     document.getElementById(`nav-${clave}`).classList.toggle('activa', clave === actual);
@@ -766,8 +811,7 @@ async function cargarLeads() {
 async function cargarProspectos() {
   await cargarResumen();
   pintarActividad();
-  if (localStorage.getItem('mapa') === 'si') mostrarMapa(true);
-  await Promise.all([cargarFacetas(), cargarLeads(), cargarKpis(), cargarMapa()]);
+  await Promise.all([cargarFacetas(), cargarLeads(), cargarKpis()]);
 }
 
 function pintarActividad() {
@@ -779,7 +823,7 @@ function pintarActividad() {
     : '';
 }
 
-function alFiltrar() { pagina = 1; abierto = null; cargarLeads().catch(alFallar); cargarMapa().catch(alFallar); }
+function alFiltrar() { pagina = 1; abierto = null; cargarLeads().catch(alFallar); }
 
 // --------------------------------------------------------------------- mapa
 
@@ -808,84 +852,159 @@ function dibujarZona(capa, z) {
 
 function colorPuntaje(p) { return colorVar(p >= 80 ? '--acento' : p >= 60 ? '--alerta' : '--tenue'); }
 
-function popupLead(l) {
-  const [diag] = DIAGNOSTICOS[l.diagnostico] || ['Sin revisar'];
-  return `<b>${esc(l.nombre)}</b><br>${esc(l.rubro_etiqueta || l.rubro || '')} · ${esc(diag)}<br>Puntaje ${l.puntaje ?? '—'}`;
+// The card of a dot: what is needed to decide and to write, nothing else.
+function tarjetaLead(l) {
+  const [diag, color] = DIAGNOSTICOS[l.diagnostico] || ['Sin revisar', ''];
+  const google = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.nombre} ${l.direccion || ''} ${l.ciudad || ''}`)}`;
+  const datos = [
+    l.direccion ? esc(l.direccion.split(',')[0]) : '',
+    l.vitalidad === 'GOOGLE_ACTIVO' ? 'Reseña en el último año' : '',
+    l.cadena ? 'Parece una cadena' : '',
+  ].filter(Boolean);
+  return `<div class="tarjeta-mapa">
+    <div class="cabeza">
+      <div class="puntaje ${claseP(l.puntaje ?? 0)}" title="Puntaje">${l.puntaje ?? '—'}</div>
+      <div><div class="lead-nombre">${esc(l.nombre)}</div>
+        <div class="lead-meta"><span>${esc(l.rubro_etiqueta || l.rubro || '')}</span><span class="chip ${color}">${diag}</span></div></div>
+    </div>
+    <div class="contactos">${botonesContacto(l) || '<span class="tm-dato">Sin teléfono ni redes</span>'}</div>
+    ${datos.map(d => `<div class="tm-dato">${d}</div>`).join('')}
+    <div class="tm-dato" style="margin-top:6px"><a href="${google}" target="_blank" rel="noopener">Abrir en Google Maps</a>${l.sitio_web ? ` · <a href="${esc(l.sitio_web)}" target="_blank" rel="noopener">su web</a>` : ''}</div>
+  </div>`;
 }
 
 function marcador(l) {
   return L.circleMarker([l.lat, l.lon], {
-    radius: 6, weight: 1, color: colorVar('--fondo'), fillColor: colorPuntaje(l.puntaje ?? 0), fillOpacity: .9,
-  }).bindPopup(popupLead(l));
+    radius: 7, weight: 1, color: colorVar('--fondo'), fillColor: colorPuntaje(l.puntaje ?? 0), fillOpacity: .9,
+  }).bindPopup(tarjetaLead(l), { maxWidth: 300 });
 }
 
-let mapaLeads = null;
-let capaMapa = null;
-let marcadores = new Map();
+// ------------------------------------------------------------ página mapa
 
-function mapaVisible() { return !$('#mapaLeads').hidden; }
+let mapaGrande = null;
+let capaGrande = null;
+let puntos = [];              // the city's businesses, best first (server order)
+let marcadores = new Map();   // id -> marker
+let elegido = null;           // id of the business whose card is open
+let irA = null;               // id to show once the page loads ("ver en el mapa")
+let ciudadesCargadas = false;
+const TOPE_LISTA = 150;
 
-function mostrarMapa(ver) {
-  $('#mapaLeads').hidden = $('#mapaPie').hidden = !ver;
-  $('#btnMapa').textContent = ver ? 'Ocultar mapa' : 'Ver mapa';
-  localStorage.setItem('mapa', ver ? 'si' : 'no');
+async function cargarCiudadesMapa() {
+  if (ciudadesCargadas) return;
+  const d = await api('/api/facetas');
+  $('#mCiudad').innerHTML = d.ciudades
+    .map(c => `<option value="${esc(c.valor)}">${esc(c.valor.split(',')[0])} (${num(c.n)})</option>`).join('');
+  const guardada = localStorage.getItem('mapaCiudad');
+  if (d.ciudades.some(c => c.valor === guardada)) $('#mCiudad').value = guardada;
+  ciudadesCargadas = true;
 }
 
-function alternarMapa() {
-  mostrarMapa(!mapaVisible());
-  cargarMapa().catch(alFallar);
-}
-
-// Loads the same filters as the list; the page and the order do not apply.
-async function cargarMapa() {
-  if (!mapaVisible()) return;
-  if (!mapaLeads) {
-    mapaLeads = nuevoMapa('mapaLeads');
-    capaMapa = L.layerGroup().addTo(mapaLeads);
+async function cargarPaginaMapa() {
+  if (!mapaGrande) {
+    mapaGrande = nuevoMapa('mapaGrande');
+    capaGrande = L.layerGroup().addTo(mapaGrande);
+    mapaGrande.on('moveend', pintarListaMapa);
+    mapaGrande.on('popupopen', e => marcarEnLista(e.popup._source && e.popup._source.idLead));
+    mapaGrande.on('popupclose', () => marcarEnLista(null));
   }
-  mapaLeads.invalidateSize();
-  const p = filtrosActuales();
-  p.delete('orden');
-  const d = await api(`/api/mapa?${p}`);
-  capaMapa.clearLayers();
-  marcadores = new Map();
-  for (const z of d.zonas) dibujarZona(capaMapa, z);
-  for (const l of d.leads) marcadores.set(l.id, marcador(l).addTo(capaMapa));
+  // Created while the page was hidden: Leaflet has to measure it again.
+  mapaGrande.invalidateSize();
+  await cargarCiudadesMapa();
+  if (irA) {
+    const l = irA;
+    irA = null;
+    if ([...$('#mCiudad').options].some(o => o.value === l.ciudad)) $('#mCiudad').value = l.ciudad;
+    await cargarPuntos();
+    return enfocar(l.id);
+  }
+  await cargarPuntos();
+}
 
+// Loads the chosen city's prospects; the side list follows the map's view.
+async function cargarPuntos() {
+  const ciudad = $('#mCiudad').value;
+  if (!ciudad) {
+    $('#mCuenta').textContent = 'Todavía no hay negocios. Barré una ciudad para empezar.';
+    return;
+  }
+  localStorage.setItem('mapaCiudad', ciudad);
+  const p = new URLSearchParams({ ciudad, estado: 'AUDITADO' });
+  if ($('#mPuntaje').value) p.set('puntaje_minimo', $('#mPuntaje').value);
+  if ($('#mCelular').checked) p.set('contacto', 'celular');
+  $('#mCuenta').textContent = 'Cargando…';
+  const d = await api(`/api/mapa?${p}`);
+  puntos = d.leads;
+  capaGrande.clearLayers();
+  marcadores = new Map();
+  elegido = null;
+  for (const z of d.zonas) dibujarZona(capaGrande, z);
+  for (const l of puntos) {
+    const m = marcador(l).addTo(capaGrande);
+    m.idLead = l.id;
+    marcadores.set(l.id, m);
+  }
   const limites = L.latLngBounds([]);
   for (const z of d.zonas) {
     if (z.caja) limites.extend(rectangulo(z.caja));
     for (const c of z.pendientes || []) limites.extend(rectangulo(c));
   }
-  for (const l of d.leads) limites.extend([l.lat, l.lon]);
-  if (limites.isValid()) mapaLeads.fitBounds(limites, { padding: [20, 20], maxZoom: 16 });
-
-  const pendientes = d.zonas.reduce((n, z) => n + (z.pendientes || []).length, 0);
-  $('#mapaPie').textContent = [
-    d.recortado ? `Se muestran los ${num(d.leads.length)} mejores de ${num(d.total)} con ubicación.`
-                : `${num(d.total)} con ubicación.`,
-    pendientes ? `Lo gris es zona que falta barrer (${num(pendientes)} celdas).` : '',
-  ].join(' ');
+  if (!limites.isValid()) for (const l of puntos) limites.extend([l.lat, l.lon]);
+  if (limites.isValid()) mapaGrande.fitBounds(limites, { padding: [20, 20], maxZoom: 16 });
+  pintarListaMapa();
 }
 
-// From a lead's card: open the map if needed and fly to the lead.
-async function verEnMapa(id) {
-  if (!mapaVisible()) {
-    mostrarMapa(true);
-    await cargarMapa();
-  }
-  let m = marcadores.get(id);
-  if (!m) {
-    // Outside the drawn ones (the map's cap): it is added on its own.
-    const l = leadsActuales.find(x => x.id === id);
-    if (!l || l.lat == null) return;
-    m = marcador(l).addTo(capaMapa);
-    marcadores.set(id, m);
-  }
-  $('#mapaLeads').scrollIntoView({ behavior: 'smooth', block: 'center' });
-  mapaLeads.flyTo(m.getLatLng(), 17, { duration: .6 });
-  mapaLeads.once('moveend', () => m.openPopup());
+function pintarListaMapa() {
+  if (!mapaGrande) return;
+  const vista = mapaGrande.getBounds();
+  const visibles = puntos.filter(l => vista.contains([l.lat, l.lon]));
+  const fuera = puntos.length - visibles.length;
+  $('#mCuenta').textContent = !puntos.length ? 'Ningún negocio con esos filtros.'
+    : `${num(visibles.length)} en el mapa` + (fuera ? ` · ${num(fuera)} fuera de la vista` : '')
+      + (visibles.length > TOPE_LISTA ? ` · acercá el mapa para ver todos` : '');
+  $('#mLista').innerHTML = visibles.slice(0, TOPE_LISTA).map(l => {
+    const [diag, color] = DIAGNOSTICOS[l.diagnostico] || ['Sin revisar', ''];
+    return `<div class="punto-fila${l.id === elegido ? ' elegido' : ''}" data-id="${l.id}" onclick="enfocar(${l.id})">
+      <div class="puntaje ${claseP(l.puntaje ?? 0)}">${l.puntaje ?? '—'}</div>
+      <div><div class="lead-nombre">${esc(l.nombre)}</div>
+        <div class="lead-meta"><span>${esc(l.rubro_etiqueta || l.rubro || '')}</span><span class="chip ${color}">${diag}</span></div></div>
+      <div class="contactos" onclick="event.stopPropagation()">${l.whatsapp ? `<a class="boton-c wa" href="${esc(l.whatsapp)}" target="_blank" rel="noopener" title="Abrir WhatsApp">${ICONOS.wa}</a>` : ''}</div>
+    </div>`;
+  }).join('');
 }
+
+function marcarEnLista(id) {
+  elegido = id || null;
+  for (const f of document.querySelectorAll('#mLista .punto-fila')) {
+    const es = Number(f.dataset.id) === elegido;
+    f.classList.toggle('elegido', es);
+    if (es) f.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+}
+
+// From the list or from "ver en el mapa": fly to the business and open its card.
+function enfocar(id) {
+  const m = marcadores.get(id);
+  if (!m) return avisar('Ese negocio no está en el mapa con estos filtros');
+  const destino = m.getLatLng();
+  // On a phone the list is under the map: bring the map back into view.
+  if (window.matchMedia('(max-width: 860px)').matches) $('#mapaGrande').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (mapaGrande.getCenter().distanceTo(destino) < 1 && mapaGrande.getZoom() >= 17) return m.openPopup();
+  mapaGrande.flyTo(destino, Math.max(mapaGrande.getZoom(), 17), { duration: .6 });
+  mapaGrande.once('moveend', () => m.openPopup());
+}
+
+// The card's "ver en el mapa" in Prospectos: opens the Mapa page on that business.
+function verEnMapa(id) {
+  const l = leadsActuales.find(x => x.id === id);
+  if (!l) return;
+  irA = l;
+  location.hash = 'mapa';
+}
+
+$('#mCiudad').onchange = () => cargarPuntos().catch(alFallar);
+$('#mPuntaje').onchange = () => cargarPuntos().catch(alFallar);
+$('#mCelular').onchange = () => cargarPuntos().catch(alFallar);
 let busquedaTimer = null;
 $('#fBusca').oninput = () => { clearTimeout(busquedaTimer); busquedaTimer = setTimeout(alFiltrar, 300); };
 for (const id of ['#fRubro', '#fPuntaje', '#fCelular', '#fEstado', '#fDiagnostico', '#fVitalidad', '#fOrden']) {

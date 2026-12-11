@@ -154,3 +154,16 @@ def test_cada_punto_del_mapa_trae_lo_mismo_que_la_lista(cliente):
     assert punto["whatsapp"] == "https://wa.me/5493329123456"
     assert punto["red_instagram"]["usuario"] == "fullgym"
     assert punto["direccion"] == "Mitre 123"
+
+
+def test_el_mapa_es_una_seccion_aparte_y_prospectos_ya_no_lo_tiene(cliente):
+    """S5: its own page in the navigation; Prospectos keeps only the list."""
+    import re
+
+    html = cliente.get("/").text
+    prospectos = re.search(r'<section class="pagina" id="pg-prospectos">(.*?)</section>', html, re.S)
+    mapa = re.search(r'<section class="pagina" id="pg-mapa">(.*?)</section>', html, re.S)
+
+    assert mapa and 'id="mapaGrande"' in mapa.group(1)
+    assert 'id="mCiudad"' in mapa.group(1) and 'id="mLista"' in mapa.group(1)
+    assert "mapa" not in prospectos.group(1).lower()

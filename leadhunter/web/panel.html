@@ -153,6 +153,11 @@
   .mapa-pagina .mapa { height: 100%; margin: 0; }
   .mapa-lado { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
   .mapa-lado select { width: 100%; }
+  .leyenda-zona { font-size: 12px; display: flex; flex-direction: column; gap: 3px; }
+  .leyenda-zona:empty { display: none; }
+  .muestra { display: inline-block; width: 11px; height: 11px; margin-right: 6px; vertical-align: -1px; }
+  .muestra.borde { border: 2px solid var(--acento); }
+  .muestra.gris { background: var(--tenue); opacity: .6; }
   .mapa-lista { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
   .punto-fila { display: grid; grid-template-columns: 38px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px;
                 background: var(--panel); border: 1px solid var(--borde); border-radius: 10px; cursor: pointer; }
@@ -377,6 +382,7 @@
           <label class="interruptor"><input type="checkbox" id="mCelular"> Solo con celular</label>
         </div>
         <div class="tenue chico" id="mCuenta"></div>
+        <div class="leyenda-zona tenue" id="mZona"></div>
         <div class="mapa-lista" id="mLista"></div>
       </aside>
       <div class="mapa" id="mapaGrande"></div>
@@ -922,6 +928,21 @@ async function cargarPaginaMapa() {
 }
 
 // Loads the chosen city's prospects; the side list follows the map's view.
+// What the outline and the grey cells on the map mean, for the chosen city.
+function leyendaZona(z) {
+  if (!z) return '';
+  const faltan = (z.pendientes || []).length;
+  const filas = [];
+  if (z.caja) {
+    const fin = z.modo === 'zona' && !faltan ? ': barrida entera' : '';
+    filas.push(`<span><span class="muestra borde"></span>Zona de la ciudad${fin}</span>`);
+  }
+  if (faltan) {
+    filas.push(`<span><span class="muestra gris"></span>${num(faltan)} ${faltan === 1 ? 'parte que falta barrer' : 'partes que faltan barrer'}: seguí desde Barrer</span>`);
+  }
+  return filas.join('');
+}
+
 async function cargarPuntos() {
   const ciudad = $('#mCiudad').value;
   if (!ciudad) {
@@ -939,6 +960,7 @@ async function cargarPuntos() {
   marcadores = new Map();
   elegido = null;
   for (const z of d.zonas) dibujarZona(capaGrande, z);
+  $('#mZona').innerHTML = leyendaZona(d.zonas[0]);
   for (const l of puntos) {
     const m = marcador(l).addTo(capaGrande);
     m.idLead = l.id;

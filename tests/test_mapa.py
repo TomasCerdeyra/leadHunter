@@ -161,9 +161,22 @@ def test_el_mapa_es_una_seccion_aparte_y_prospectos_ya_no_lo_tiene(cliente):
     import re
 
     html = cliente.get("/").text
-    prospectos = re.search(r'<section class="pagina" id="pg-prospectos">(.*?)</section>', html, re.S)
+    prospectos = re.search(
+        r'<section class="pagina" id="pg-prospectos">(.*?)</section>', html, re.S
+    )
     mapa = re.search(r'<section class="pagina" id="pg-mapa">(.*?)</section>', html, re.S)
 
     assert mapa and 'id="mapaGrande"' in mapa.group(1)
     assert 'id="mCiudad"' in mapa.group(1) and 'id="mLista"' in mapa.group(1)
     assert "mapa" not in prospectos.group(1).lower()
+
+
+def test_el_mapa_explica_que_significan_el_recuadro_y_los_cuadros_grises(cliente):
+    """S10: a small legend says what the zone outline and the grey cells mean."""
+    import re
+
+    html = cliente.get("/").text
+    mapa = re.search(r'<section class="pagina" id="pg-mapa">(.*?)</section>', html, re.S)
+
+    assert 'id="mZona"' in mapa.group(1)
+    assert "faltan barrer" in html and "barrida entera" in html

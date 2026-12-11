@@ -11,7 +11,7 @@ from sqlalchemy.pool import StaticPool
 
 from leadhunter import db
 from leadhunter import objetivos as objetivos_mod
-from leadhunter.models import Base, Diagnostico, EstadoLead, Fuente, Lead
+from leadhunter.models import Base, Contacto, Diagnostico, EstadoLead, Fuente, Lead
 from leadhunter.objetivos import Objetivo
 from leadhunter.web import app as app_mod
 from leadhunter.web import crear_app
@@ -134,3 +134,23 @@ def test_los_leads_del_explorador_traen_sus_coordenadas(cliente):
     [l] = cliente.get("/api/leads").json()["items"]
 
     assert (l["lat"], l["lon"]) == (-33.68, -59.66)
+
+
+def test_cada_punto_del_mapa_trae_lo_mismo_que_la_lista(cliente):
+    """S7: the marker's card shows the phone, WhatsApp and the profiles."""
+    with db.sesion() as s:
+        lead = _lead(
+            s,
+            direccion="Mitre 123",
+            detalle_diagnostico={"redes": {"instagram": "https://instagram.com/fullgym"}},
+        )
+        lead.contacto = Contacto(telefono_e164="+5493329123456", es_movil=True)
+
+    [punto] = cliente.get("/api/mapa").json()["leads"]
+    [fila] = cliente.get("/api/leads").json()["items"]
+
+    assert punto == fila
+    assert punto["telefono"] == "+5493329123456"
+    assert punto["whatsapp"] == "https://wa.me/5493329123456"
+    assert punto["red_instagram"]["usuario"] == "fullgym"
+    assert punto["direccion"] == "Mitre 123"

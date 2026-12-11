@@ -647,17 +647,22 @@ def crear_app() -> FastAPI:
             ).all()
         total = filas[0].total if filas else 0
 
-        zonas = [
-            {
-                "ciudad": o.ciudad,
-                "caja": o.caja,
-                "modo": o.ultimo_modo,
-                # Only a zone sweep records which cells it has not searched.
-                "pendientes": o.zona_pendiente if o.ultimo_modo == "zona" else [],
-            }
-            for o in objetivos_mod.cargar()
-            if o.caja and (not ciudad or o.ciudad == ciudad)
-        ]
+        zonas = []
+        for o in objetivos_mod.cargar():
+            if ciudad and o.ciudad != ciudad:
+                continue
+            # Only a zone sweep records which cells it has not searched. A city
+            # swept before places were saved has those cells but no box.
+            pendientes = o.zona_pendiente if o.ultimo_modo == "zona" else []
+            if o.caja or pendientes:
+                zonas.append(
+                    {
+                        "ciudad": o.ciudad,
+                        "caja": o.caja,
+                        "modo": o.ultimo_modo,
+                        "pendientes": pendientes,
+                    }
+                )
         return {
             "total": total,
             "recortado": total > len(filas),

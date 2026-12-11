@@ -39,6 +39,8 @@ def cliente(tmp_path, monkeypatch):
                 zona_pendiente=[PENDIENTE],
             ),
             Objetivo(ciudad="Baradero"),
+            # Swept by zone before places were saved: no box, pending cells.
+            Objetivo(ciudad="Ramallo", ultimo_modo="zona", zona_pendiente=[PENDIENTE]),
         ]
     )
     with TestClient(crear_app()) as c:
@@ -111,10 +113,18 @@ def test_el_mapa_trae_la_zona_y_las_celdas_que_faltan(cliente):
 
 
 def test_sin_ciudad_el_mapa_trae_todas_las_zonas_conocidas(cliente):
-    """A city never located (no caja) has nothing to draw."""
+    """A city never located and never swept by zone has nothing to draw."""
     d = cliente.get("/api/mapa").json()
 
-    assert [z["ciudad"] for z in d["zonas"]] == ["San Pedro"]
+    assert [z["ciudad"] for z in d["zonas"]] == ["San Pedro", "Ramallo"]
+
+
+def test_una_zona_sin_caja_igual_muestra_lo_que_falta(cliente):
+    d = cliente.get("/api/mapa", params={"ciudad": "Ramallo"}).json()
+
+    assert d["zonas"] == [
+        {"ciudad": "Ramallo", "caja": None, "modo": "zona", "pendientes": [PENDIENTE]}
+    ]
 
 
 def test_los_leads_del_explorador_traen_sus_coordenadas(cliente):

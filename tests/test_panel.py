@@ -436,7 +436,7 @@ def test_cada_pagina_de_la_navegacion_tiene_su_seccion(cliente):
     paginas = re.search(r"const PAGINAS = \{(.*?)\r?\n\};", html, re.S).group(1)
     claves = re.findall(r"^  (\w+): \{", paginas, re.M)
 
-    assert claves == ["prospectos", "barrido", "analisis"]
+    assert claves == ["prospectos", "mapa", "barrido", "analisis"]
     for clave in claves:
         assert f'id="pg-{clave}"' in html, f"la página {clave} no tiene sección"
 

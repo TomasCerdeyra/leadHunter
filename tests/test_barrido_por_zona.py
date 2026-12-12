@@ -355,6 +355,19 @@ async def test_el_presupuesto_corta_y_retomar_sigue_sin_pagar_dos_veces(base):
 
 @pytest.mark.asyncio
 @respx.mock
+async def test_un_barrido_cortado_dice_cuantas_zonas_faltan_sin_parentesis_dobles(base):
+    """S11.8: the parts are called zonas; the cut reason reads as a sentence."""
+    respx.post(ENDPOINT_CERCANOS).mock(side_effect=_uno_por_celda)
+
+    r = await barrido.barrer_ciudad("Pueblo", 5, modo="zona")
+
+    assert f"Quedan {len(CELDAS) - 5} zonas por barrer" in r.mensaje
+    assert "celda" not in r.mensaje and "requests" not in r.mensaje
+    assert "((" not in r.mensaje and "))" not in r.mensaje and ".)" not in r.mensaje
+
+
+@pytest.mark.asyncio
+@respx.mock
 async def test_el_barrido_por_rubro_sigue_usando_text_search(base):
     texto = respx.post(ENDPOINT).mock(return_value=httpx.Response(200, json={"places": []}))
     cercanos = respx.post(ENDPOINT_CERCANOS).mock(side_effect=_uno_por_celda)
@@ -426,3 +439,66 @@ def test_el_estado_dice_como_va_la_zona_de_cada_ciudad(cliente):
     assert fila["ultimo_modo"] == "zona"
     assert fila["zona"] == {"empezada": True, "terminada": False, "celdas_pendientes": 3}
     assert fila["pendientes"] == 1
+
+
+# ------------------------------------------------------------- live map
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_el_barrido_por_zona_publica_la_celda_que_esta_mirando(base):
+    """S4 of odd/tasks/mapa.md: the panel's map follows the sweep cell by cell."""
+    from leadhunter.prospeccion import en_vivo
+
+    cercanos = respx.post(ENDPOINT_CERCANOS).mock(side_effect=_uno_por_celda)
+    vistos: list[dict] = []
+
+    await barrido.barrer_ciudad(
+        "Pueblo", 100, informar=lambda _texto: vistos.append(en_vivo.estado()), modo="zona"
+    )
+
+    # While it runs: the cell being searched is the one Google is asked about,
+    # and the searched ones pile up while the pending ones shrink.
+    assert [_centro_de(Zona("", *v["actual"])) for v in vistos] == list(
+        map(_centro, cercanos.calls)
+    )
+    assert [len(v["hechas"]) for v in vistos] == list(range(len(CELDAS)))
+    assert [len(v["pendientes"]) for v in vistos] == list(range(len(CELDAS), 0, -1))
+    assert all(
+        v["ciudad"] == "Pueblo" and v["caja"] == [-35.0, -58.0, -34.99, -57.99] for v in vistos
+    )
+
+    final = en_vivo.estado()
+    assert final["actual"] is None
+    assert final["pendientes"] == []
+    assert len(final["hechas"]) == len(CELDAS)
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_el_estado_del_barrido_trae_la_zona_en_vivo(base):
+    respx.post(ENDPOINT_CERCANOS).mock(side_effect=_uno_por_celda)
+    await barrido.barrer_ciudad("Pueblo", 100, modo="zona")
+
+    with TestClient(crear_app()) as c:
+        zona = c.get("/api/barrido/estado").json()["zona_en_vivo"]
+        corrida = c.get("/api/barrido").json()["corrida"]
+
+    assert zona["ciudad"] == "Pueblo"
+    assert len(zona["hechas"]) == len(CELDAS)
+    assert corrida["zona_en_vivo"] == zona
+
+
+def test_un_barrido_rechazado_no_borra_el_mapa_del_que_corre(base, monkeypatch):
+    """A second launch gets 409 and leaves the running sweep's live map alone."""
+    from leadhunter.prospeccion import en_vivo
+
+    en_vivo.publicar("Pueblo", [-35.0, -58.0, -34.99, -57.99], None, [], [])
+    antes = en_vivo.estado()
+    monkeypatch.setattr(barrido_web.BARRIDO, "largar", lambda accion, ctx: False)
+
+    with TestClient(crear_app()) as c:
+        r = c.post("/api/barrido", json={"ciudad": "Pueblo", "presupuesto": 5, "modo": "zona"})
+
+    assert r.status_code == 409
+    assert en_vivo.estado() == antes

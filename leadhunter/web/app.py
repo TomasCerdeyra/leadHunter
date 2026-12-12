@@ -40,6 +40,9 @@ log = get_logger(__name__)
 
 DIRECTORIO = Path(__file__).parent
 LIMITE_SUPABASE_MB = 500
+# Most markers the map draws at once. A city swept whole is a few thousand
+# businesses; past this the browser slows down and the dots hide each other.
+TOPE_MAPA = 5000
 
 # La `RachaDeFallos` del bucle, la inyecta el orquestador al arrancar. Si el
 # panel corre solo (`leadhunter panel`) queda en None y no se muestra nada.
@@ -112,6 +115,55 @@ def _red(detalle: dict | None, tipo: str) -> dict | None:
         if isinstance(url, str) and url.strip():
             return {"url": url, "usuario": _usuario_de_red(url.strip()), "verificada": verificada}
     return None
+
+
+def _fila_lead(l: Lead) -> dict:
+    """One lead as the panel shows it: a row of the list or a dot of the map."""
+    return {
+        "id": l.id,
+        "nombre": l.nombre,
+        "direccion": l.direccion,
+        "rubro": l.rubro,
+        "rubro_etiqueta": etiqueta_rubro(l.rubro),
+        "ciudad": l.ciudad,
+        "lat": l.lat,
+        "lon": l.lon,
+        "estado": str(l.estado),
+        "diagnostico": str(l.diagnostico) if l.diagnostico else None,
+        "prioridad": l.prioridad,
+        # El otro eje del orden de la cola: `prioridad` dice qué
+        # tan vendible es, `puntaje_ficha` qué tan confiable es
+        # la ficha. Ver `leadhunter/puntaje.py`.
+        "puntaje": l.puntaje_ficha,
+        # Las señales que la etiqueta del diagnóstico no
+        # muestra: si sabemos que sigue vivo (Google incluido),
+        # si el SOLO_REDES tiene un Instagram de verdad (y no una
+        # URL de Facebook numérica que nadie verificó) y si es
+        # sucursal de una cadena.
+        "vitalidad": str(l.vitalidad),
+        "instagram": l.tiene_instagram,
+        "cadena": l.es_cadena,
+        "sitio_web": l.sitio_web,
+        # The audit links a Contacto only to sellable leads;
+        # the rest still show the number Google gave, landline
+        # or mobile, so no phone stays hidden.
+        "telefono": (l.contacto.telefono_e164 if l.contacto else l.telefono_original),
+        "ambiguo": l.contacto.ambiguo if l.contacto else False,
+        "whatsapp": l.contacto.link_whatsapp_base if l.contacto else None,
+        # Like the phone: a lead the audit did not mark for
+        # contact still shows the address it found.
+        "email": (
+            l.contacto_email.email
+            if l.contacto_email
+            else (l.detalle_diagnostico or {}).get("email")
+            or (l.detalle_diagnostico or {}).get("email_web")
+        ),
+        "advertencia": l.ultimo_error,
+        # The profiles themselves, for the Instagram and
+        # Facebook columns of the grid (S1).
+        "red_instagram": _red(l.detalle_diagnostico, "instagram"),
+        "red_facebook": _red(l.detalle_diagnostico, "facebook"),
+    }
 
 
 # Cómo se llama cada etapa del bucle cuando hay que mostrarla.
@@ -554,55 +606,62 @@ def crear_app() -> FastAPI:
                 "pagina": pagina,
                 "por_pagina": por_pagina,
                 "paginas": max(1, -(-total // por_pagina)),  # división para arriba
-                "items": [
-                    {
-                        "id": l.id,
-                        "nombre": l.nombre,
-                        "direccion": l.direccion,
-                        "rubro": l.rubro,
-                        "rubro_etiqueta": etiqueta_rubro(l.rubro),
-                        "ciudad": l.ciudad,
-                        "estado": str(l.estado),
-                        "diagnostico": str(l.diagnostico) if l.diagnostico else None,
-                        "prioridad": l.prioridad,
-                        # El otro eje del orden de la cola: `prioridad` dice qué
-                        # tan vendible es, `puntaje_ficha` qué tan confiable es
-                        # la ficha. Ver `leadhunter/puntaje.py`.
-                        "puntaje": l.puntaje_ficha,
-                        # Las señales que la etiqueta del diagnóstico no
-                        # muestra: si sabemos que sigue vivo (Google incluido),
-                        # si el SOLO_REDES tiene un Instagram de verdad (y no una
-                        # URL de Facebook numérica que nadie verificó) y si es
-                        # sucursal de una cadena.
-                        "vitalidad": str(l.vitalidad),
-                        "instagram": l.tiene_instagram,
-                        "cadena": l.es_cadena,
-                        "sitio_web": l.sitio_web,
-                        # The audit links a Contacto only to sellable leads;
-                        # the rest still show the number Google gave, landline
-                        # or mobile, so no phone stays hidden.
-                        "telefono": (
-                            l.contacto.telefono_e164 if l.contacto else l.telefono_original
-                        ),
-                        "ambiguo": l.contacto.ambiguo if l.contacto else False,
-                        "whatsapp": l.contacto.link_whatsapp_base if l.contacto else None,
-                        # Like the phone: a lead the audit did not mark for
-                        # contact still shows the address it found.
-                        "email": (
-                            l.contacto_email.email
-                            if l.contacto_email
-                            else (l.detalle_diagnostico or {}).get("email")
-                            or (l.detalle_diagnostico or {}).get("email_web")
-                        ),
-                        "advertencia": l.ultimo_error,
-                        # The profiles themselves, for the Instagram and
-                        # Facebook columns of the grid (S1).
-                        "red_instagram": _red(l.detalle_diagnostico, "instagram"),
-                        "red_facebook": _red(l.detalle_diagnostico, "facebook"),
-                    }
-                    for l, _ in filas
-                ],
+                "items": [_fila_lead(l) for l, _ in filas],
             }
+
+    @app.get("/api/mapa")
+    def mapa(
+        ciudad: str | None = None,
+        rubro: str | None = None,
+        estado: str | None = None,
+        diagnostico: str | None = None,
+        busca: str | None = None,
+        contacto: str | None = None,
+        puntaje_minimo: int = 0,
+        vitalidad: str | None = None,
+    ):
+        """What the map draws: the filtered leads that have a location, and the
+        zone of each city with the cells a zone sweep still has to search.
+
+        Same filters and same fields as `/api/leads`, so the map's list and
+        cards show the same as the Prospectos page. Not paginated: the map's
+        side list shows what is in view, so every dot must be there.
+        """
+        w = _filtros(ciudad, rubro, estado, diagnostico, busca, contacto, puntaje_minimo, vitalidad)
+        w += [Lead.lat.is_not(None), Lead.lon.is_not(None)]
+        with base() as s:
+            filas = s.execute(
+                select(Lead, func.count().over().label("total"))
+                .options(joinedload(Lead.contacto), joinedload(Lead.contacto_email))
+                .where(*w)
+                .order_by(*ORDENES["mejores"])
+                .limit(TOPE_MAPA)
+            ).all()
+            puntos = [_fila_lead(l) for l, _ in filas]
+        total = filas[0].total if filas else 0
+
+        zonas = []
+        for o in objetivos_mod.cargar():
+            if ciudad and o.ciudad != ciudad:
+                continue
+            # Only a zone sweep records which cells it has not searched. A city
+            # swept before places were saved has those cells but no box.
+            pendientes = o.zona_pendiente if o.ultimo_modo == "zona" else []
+            if o.caja or pendientes:
+                zonas.append(
+                    {
+                        "ciudad": o.ciudad,
+                        "caja": o.caja,
+                        "modo": o.ultimo_modo,
+                        "pendientes": pendientes,
+                    }
+                )
+        return {
+            "total": total,
+            "recortado": total > len(filas),
+            "leads": puntos,
+            "zonas": zonas,
+        }
 
     @app.get("/api/facetas")
     def facetas(ciudad: str | None = None):

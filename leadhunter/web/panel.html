@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LeadHunter</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <style>
   :root {
     --fondo: #0d1014; --panel: #151a21; --panel2: #1b222b; --borde: #252d38;
@@ -44,7 +48,7 @@
   .marca { font-weight: 800; font-size: 18px; letter-spacing: -.02em; display: flex; gap: 8px; align-items: center; }
   .marca i { width: 26px; height: 26px; border-radius: 8px; background: var(--acento); display: grid;
              place-items: center; font-style: normal; color: #052e1f; font-size: 15px; }
-  nav { display: flex; gap: 4px; flex: 1; }
+  nav { display: flex; gap: 4px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
   nav a { color: var(--tenue); padding: 8px 14px; border-radius: 10px; font-weight: 600; }
   nav a:hover { color: var(--texto); background: var(--panel2); text-decoration: none; }
   nav a.activa { color: var(--texto); background: var(--panel2); }
@@ -133,6 +137,43 @@
            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 24px; font-size: 14px; }
   .ficha dt { color: var(--tenue); font-size: 12px; }
   .ficha dd { margin: 0; overflow-wrap: anywhere; }
+
+  /* ------------------------------------------------------------------ mapa */
+  .mapa { height: 420px; border-radius: var(--radio); border: 1px solid var(--borde); margin-bottom: 14px;
+          background: var(--panel2); z-index: 0; }
+  .mapa-pie { margin: -8px 0 14px; }
+  /* Dark theme: the OpenStreetMap tiles are light, so they are inverted. */
+  :root:not([data-tema="claro"]) .mapa .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9); }
+  .mapa .leaflet-popup-content-wrapper, .mapa .leaflet-popup-tip { background: var(--panel); color: var(--texto); }
+  .mapa .leaflet-popup-content { margin: 10px 14px; font: 13px/1.45 inherit; }
+  .mapa .leaflet-control-attribution { background: color-mix(in srgb, var(--panel) 85%, transparent); color: var(--tenue); }
+  .mapa .leaflet-popup-content { width: 270px; }
+  body[data-pagina="mapa"] main { max-width: 1600px; }
+  .mapa-pagina { display: grid; grid-template-columns: 360px 1fr; gap: 14px; height: calc(100vh - 130px); min-height: 520px; }
+  .mapa-pagina .mapa { height: 100%; margin: 0; }
+  .mapa-lado { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .mapa-lado select { width: 100%; }
+  .leyenda-zona { font-size: 12px; display: flex; flex-direction: column; gap: 3px; }
+  .leyenda-zona:empty { display: none; }
+  .muestra { display: inline-block; width: 11px; height: 11px; margin-right: 6px; vertical-align: -1px; }
+  .muestra.borde { border: 2px solid var(--acento); }
+  .muestra.gris { background: var(--tenue); opacity: .6; }
+  .muestra.redonda { border-radius: 50%; }
+  .colores-puntaje { font-size: 12px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .mapa-lista { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+  .punto-fila { display: grid; grid-template-columns: 38px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px;
+                background: var(--panel); border: 1px solid var(--borde); border-radius: 10px; cursor: pointer; }
+  .punto-fila:hover { border-color: color-mix(in srgb, var(--acento) 40%, var(--borde)); }
+  .punto-fila.elegido { border-color: var(--acento); background: var(--acento-suave); }
+  .punto-fila .puntaje { width: 36px; height: 36px; font-size: 14px; border-radius: 9px; }
+  .punto-fila .lead-nombre { font-size: 14px; line-height: 1.25; }
+  .punto-fila .boton-c { width: 32px; height: 32px; }
+  .tarjeta-mapa .cabeza { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
+  .tarjeta-mapa .puntaje { width: 38px; height: 38px; font-size: 15px; border-radius: 10px; flex: none; }
+  .tarjeta-mapa .lead-nombre { font-size: 14.5px; line-height: 1.25; }
+  .tarjeta-mapa .contactos { margin: 8px 0 6px; flex-wrap: wrap; }
+  .tarjeta-mapa .boton-c { width: 32px; height: 32px; }
+  .tarjeta-mapa .tm-dato { color: var(--tenue); font-size: 12.5px; }
   .paginado { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
 
   /* --------------------------------------------------------------- barrer */
@@ -226,7 +267,7 @@
     .ciudades { grid-template-columns: 1fr; }
     .kpi b { font-size: 26px; }
     .marca span { display: none; }
-    nav a { padding: 8px 10px; }
+    nav a { padding: 8px 8px; white-space: nowrap; }
     .estado span { display: none; }
     main { padding: 20px 14px 48px; }
     .kpis { grid-template-columns: 1fr 1fr; }
@@ -236,6 +277,16 @@
     .ficha { padding-left: 16px; }
     .barra-rubro { grid-template-columns: 1fr; gap: 4px; }
     .barra-rubro .pct { text-align: left; }
+    .mapa-pagina { grid-template-columns: 1fr; height: auto; }
+    .mapa-pagina .mapa { height: 55vh; order: -1; }
+    .mapa-lista { max-height: 60vh; overflow-y: auto; }
+    #mapaGrande { scroll-margin-top: 76px; }
+    .punto-fila .contactos, .tarjeta-mapa .contactos { grid-column: auto; }
+  }
+  @media (max-width: 430px) {
+    .barra-sup { gap: 4px; padding: 0 8px; }
+    nav { gap: 0; }
+    nav a { padding: 6px 6px; font-size: 13.5px; }
   }
 </style>
 <script>
@@ -322,6 +373,35 @@
     </div>
   </section>
 
+  <!-- ============================================================= mapa -->
+  <section class="pagina" id="pg-mapa">
+    <div class="mapa-pagina">
+      <aside class="mapa-lado">
+        <label class="campo">Ciudad
+          <select id="mCiudad"></select>
+        </label>
+        <div class="fila">
+          <select id="mPuntaje" style="flex:1">
+            <option value="">Cualquier puntaje</option>
+            <option value="70">70 o más</option>
+            <option value="80">80 o más</option>
+            <option value="90">90 o más</option>
+          </select>
+          <label class="interruptor"><input type="checkbox" id="mCelular"> Solo con celular</label>
+        </div>
+        <div class="tenue chico" id="mCuenta"></div>
+        <div class="colores-puntaje tenue">
+          <span><span class="muestra redonda" style="background:var(--acento)"></span>80 o más</span>
+          <span><span class="muestra redonda" style="background:var(--alerta)"></span>60 a 79</span>
+          <span><span class="muestra redonda" style="background:var(--tenue)"></span>menos de 60</span>
+        </div>
+        <div class="leyenda-zona tenue" id="mZona"></div>
+        <div class="mapa-lista" id="mLista"></div>
+      </aside>
+      <div class="mapa" id="mapaGrande"></div>
+    </div>
+  </section>
+
   <!-- ========================================================== barrido -->
   <section class="pagina" id="pg-barrido">
     <h1>Barrer una ciudad</h1>
@@ -376,6 +456,8 @@
         </div>
       </details>
       <div id="barridoCorrida"></div>
+      <div class="mapa" id="mapaBarrido" hidden style="margin-top:14px"></div>
+      <div class="tenue chico mapa-pie" id="mapaBarridoPie" hidden></div>
     </div>
 
     <div class="caja">
@@ -427,6 +509,7 @@
   <div class="cartel" role="dialog" aria-modal="true" aria-labelledby="configTitulo">
     <button class="cerrar" onclick="cerrarConfig()" aria-label="Cerrar">×</button>
     <h2 id="configTitulo" style="margin-top:0">Pedidos a Google</h2>
+    <p id="cfgInicio" hidden><b>Para empezar</b>, andá a Barrer y escribí tu ciudad. Antes, mirá cuánto se puede gastar:</p>
     <div class="importante">
       <b>⚠ <span>Importante</span></b>
       <p>Google da <b>1.000 pedidos gratis por mes</b>. Pasado eso, cada pedido se cobra en tu cuenta de Google.</p>
@@ -450,8 +533,9 @@
     <select id="cfgPais" onchange="guardarPais()" aria-label="País donde buscás">
       <option value="">Todos los países</option>
     </select>
-    <p class="tenue chico" style="margin-bottom:0">Con un país, las ciudades se buscan solo ahí y las opciones aparecen
+    <p class="tenue chico">Con un país, las ciudades se buscan solo ahí y las opciones aparecen
       más rápido. Con «Todos los países» te mostramos las de cada país y elegís.</p>
+    <button class="primario" onclick="cerrarConfig()" style="width:100%">Entendido</button>
   </div>
 </div>
 
@@ -481,6 +565,7 @@ const JSON_POST = cuerpo => ({ method: 'POST', headers: { 'Content-Type': 'appli
 
 const PAGINAS = {
   prospectos: { nombre: 'Prospectos', cargar: () => cargarProspectos() },
+  mapa: { nombre: 'Mapa', cargar: () => cargarPaginaMapa() },
   barrido: { nombre: 'Barrer', cargar: () => cargarBarrido() },
   analisis: { nombre: 'Análisis', cargar: () => Promise.all([cargarAnalisis(), cargarMantenimiento()]) },
 };
@@ -495,6 +580,7 @@ function paginaActual() {
 
 function cargarPagina() {
   const actual = paginaActual();
+  document.body.dataset.pagina = actual;
   for (const clave of Object.keys(PAGINAS)) {
     document.getElementById(`pg-${clave}`).classList.toggle('activa', clave === actual);
     document.getElementById(`nav-${clave}`).classList.toggle('activa', clave === actual);
@@ -682,8 +768,10 @@ function botonesContacto(l) {
 
 function ficha(l) {
   const mapa = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.nombre} ${l.direccion || ''} ${l.ciudad || ''}`)}`;
+  const google = `<a href="${mapa}" target="_blank" rel="noopener">${l.direccion ? 'abrir en Google Maps' : 'buscar en Google Maps'}</a>`;
+  const propio = l.lat != null && l.estado === 'AUDITADO' ? `<a href="#" onclick="verEnMapa(${l.id}); return false">ver en el mapa</a> · ` : '';
   const items = [
-    ['Dirección', l.direccion ? `${esc(l.direccion)} · <a href="${mapa}" target="_blank" rel="noopener">ver en el mapa</a>` : `<a href="${mapa}" target="_blank" rel="noopener">buscar en el mapa</a>`],
+    ['Dirección', `${l.direccion ? `${esc(l.direccion)} · ` : ''}${propio}${google}`],
     ['Teléfono', l.telefono ? `${esc(telefonoLegible(l.telefono))}${l.ambiguo ? ' <span class="chip">puede ser fijo</span>' : ''}` : '—'],
     ['Email', l.email ? `<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : '—'],
     ['Web', l.sitio_web ? `<a href="${esc(l.sitio_web)}" target="_blank" rel="noopener">${esc(l.sitio_web.replace(/^https?:\/\/(www\.)?/, ''))}</a>` : 'No tiene'],
@@ -757,6 +845,219 @@ function pintarActividad() {
 }
 
 function alFiltrar() { pagina = 1; abierto = null; cargarLeads().catch(alFallar); }
+
+// --------------------------------------------------------------------- mapa
+
+// Shared by the Prospectos map and the live sweep map (Leaflet + OpenStreetMap).
+function nuevoMapa(id) {
+  const m = L.map(id, { preferCanvas: true, zoomControl: true });
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+  }).addTo(m);
+  m.setView([-34.6, -58.4], 5);
+  return m;
+}
+
+const colorVar = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function rectangulo(c) { return [[c[0], c[1]], [c[2], c[3]]]; }
+
+// The city's box, and over it the cells a zone sweep still has to search.
+function dibujarZona(capa, z) {
+  if (z.caja) L.rectangle(rectangulo(z.caja), { color: colorVar('--acento'), weight: 2, fill: false, interactive: false }).addTo(capa);
+  for (const c of z.pendientes || []) {
+    L.rectangle(rectangulo(c), { color: colorVar('--tenue'), weight: 1, fillOpacity: .35, interactive: false }).addTo(capa);
+  }
+}
+
+function colorPuntaje(p) { return colorVar(p >= 80 ? '--acento' : p >= 60 ? '--alerta' : '--tenue'); }
+
+// The card of a dot: what is needed to decide and to write, nothing else.
+function tarjetaLead(l) {
+  const [diag, color] = DIAGNOSTICOS[l.diagnostico] || ['Sin revisar', ''];
+  const google = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.nombre} ${l.direccion || ''} ${l.ciudad || ''}`)}`;
+  const datos = [
+    l.direccion ? esc(l.direccion.split(',')[0]) : '',
+    l.vitalidad === 'GOOGLE_ACTIVO' ? 'Reseña en el último año' : '',
+    l.cadena ? 'Parece una cadena' : '',
+  ].filter(Boolean);
+  return `<div class="tarjeta-mapa">
+    <div class="cabeza">
+      <div class="puntaje ${claseP(l.puntaje ?? 0)}" title="Puntaje">${l.puntaje ?? '—'}</div>
+      <div><div class="lead-nombre">${esc(l.nombre)}</div>
+        <div class="lead-meta"><span>${esc(l.rubro_etiqueta || l.rubro || '')}</span><span class="chip ${color}">${diag}</span></div></div>
+    </div>
+    <div class="contactos">${botonesContacto(l) || '<span class="tm-dato">Sin teléfono ni redes</span>'}</div>
+    ${datos.map(d => `<div class="tm-dato">${d}</div>`).join('')}
+    <div class="tm-dato" style="margin-top:6px"><a href="${google}" target="_blank" rel="noopener">Abrir en Google Maps</a>${l.sitio_web ? ` · <a href="${esc(l.sitio_web)}" target="_blank" rel="noopener">su web</a>` : ''}</div>
+  </div>`;
+}
+
+function marcador(l) {
+  return L.circleMarker([l.lat, l.lon], {
+    radius: 7, weight: 1, color: colorVar('--fondo'), fillColor: colorPuntaje(l.puntaje ?? 0), fillOpacity: .9,
+  }).bindPopup(tarjetaLead(l), { maxWidth: 300 });
+}
+
+// ------------------------------------------------------------ página mapa
+
+let mapaGrande = null;
+let capaGrande = null;
+let puntos = [];              // the city's businesses, best first (server order)
+let marcadores = new Map();   // id -> marker
+let elegido = null;           // id of the business whose card is open
+let irA = null;               // id to show once the page loads ("ver en el mapa")
+let ciudadesCargadas = false;
+const TOPE_LISTA = 150;
+
+async function cargarCiudadesMapa() {
+  if (ciudadesCargadas) return;
+  const d = await api('/api/facetas');
+  $('#mCiudad').innerHTML = d.ciudades
+    .map(c => `<option value="${esc(c.valor)}">${esc(c.valor.split(',')[0])}</option>`).join('');
+  const guardada = localStorage.getItem('mapaCiudad');
+  if (d.ciudades.some(c => c.valor === guardada)) $('#mCiudad').value = guardada;
+  ciudadesCargadas = true;
+}
+
+async function cargarPaginaMapa() {
+  if (!mapaGrande) {
+    mapaGrande = nuevoMapa('mapaGrande');
+    capaGrande = L.layerGroup().addTo(mapaGrande);
+    mapaGrande.on('moveend', pintarListaMapa);
+    mapaGrande.on('popupopen', e => marcarEnLista(e.popup._source && e.popup._source.idLead));
+    mapaGrande.on('popupclose', () => marcarEnLista(null));
+  }
+  // Created while the page was hidden: Leaflet has to measure it again.
+  mapaGrande.invalidateSize();
+  await cargarCiudadesMapa();
+  if (irA) {
+    const l = irA;
+    irA = null;
+    if ([...$('#mCiudad').options].some(o => o.value === l.ciudad)) $('#mCiudad').value = l.ciudad;
+    await cargarPuntos();
+    return enfocar(l.id);
+  }
+  await cargarPuntos();
+}
+
+// Loads the chosen city's prospects; the side list follows the map's view.
+// What the outline and the grey cells on the map mean, for the chosen city.
+function leyendaZona(z) {
+  if (!z) return '';
+  const faltan = (z.pendientes || []).length;
+  const filas = [];
+  if (z.caja) {
+    const fin = z.modo === 'zona' && !faltan ? ': barrida entera' : '';
+    filas.push(`<span><span class="muestra borde"></span>Límite de la ciudad${fin}</span>`);
+  }
+  if (faltan) {
+    filas.push(`<span><span class="muestra gris"></span>${num(faltan)} ${faltan === 1 ? 'zona que falta barrer' : 'zonas que faltan barrer'}: seguí desde Barrer</span>`);
+  }
+  return filas.join('');
+}
+
+// Each load gets a number: a late reply for an older choice is dropped.
+let pedidoMapa = 0;
+
+async function cargarPuntos() {
+  const ciudad = $('#mCiudad').value;
+  if (!ciudad) {
+    $('#mCuenta').textContent = 'Todavía no hay negocios. Barré una ciudad para empezar.';
+    return;
+  }
+  localStorage.setItem('mapaCiudad', ciudad);
+  const p = new URLSearchParams({ ciudad, estado: 'AUDITADO' });
+  if ($('#mPuntaje').value) p.set('puntaje_minimo', $('#mPuntaje').value);
+  if ($('#mCelular').checked) p.set('contacto', 'celular');
+  const n = ++pedidoMapa;
+  $('#mCuenta').textContent = 'Cargando…';
+  let d;
+  try {
+    d = await api(`/api/mapa?${p}`);
+  } catch (e) {
+    if (n !== pedidoMapa) return;
+    puntos = [];
+    capaGrande.clearLayers();
+    marcadores = new Map();
+    $('#mLista').innerHTML = $('#mZona').innerHTML = '';
+    $('#mCuenta').innerHTML = 'No se pudo cargar el mapa. <a href="#" onclick="cargarPuntos().catch(alFallar); return false">Reintentar</a>';
+    return;
+  }
+  if (n !== pedidoMapa) return;
+  puntos = d.leads;
+  capaGrande.clearLayers();
+  marcadores = new Map();
+  elegido = null;
+  for (const z of d.zonas) dibujarZona(capaGrande, z);
+  $('#mZona').innerHTML = leyendaZona(d.zonas[0]);
+  for (const l of puntos) {
+    const m = marcador(l).addTo(capaGrande);
+    m.idLead = l.id;
+    marcadores.set(l.id, m);
+  }
+  const limites = L.latLngBounds([]);
+  for (const z of d.zonas) {
+    if (z.caja) limites.extend(rectangulo(z.caja));
+    for (const c of z.pendientes || []) limites.extend(rectangulo(c));
+  }
+  if (!limites.isValid()) for (const l of puntos) limites.extend([l.lat, l.lon]);
+  if (limites.isValid()) mapaGrande.fitBounds(limites, { padding: [20, 20], maxZoom: 16 });
+  pintarListaMapa();
+}
+
+function pintarListaMapa() {
+  if (!mapaGrande) return;
+  const vista = mapaGrande.getBounds();
+  const visibles = puntos.filter(l => vista.contains([l.lat, l.lon]));
+  const fuera = puntos.length - visibles.length;
+  $('#mCuenta').textContent = !puntos.length ? 'Ningún negocio con esos filtros.'
+    : `${num(visibles.length)} prospectos en el mapa` + (fuera ? ` · ${num(fuera)} fuera de la vista` : '')
+      + (visibles.length > TOPE_LISTA ? ` · acercá el mapa para ver todos` : '');
+  $('#mLista').innerHTML = visibles.slice(0, TOPE_LISTA).map(l => {
+    const [diag, color] = DIAGNOSTICOS[l.diagnostico] || ['Sin revisar', ''];
+    return `<div class="punto-fila${l.id === elegido ? ' elegido' : ''}" data-id="${l.id}" onclick="enfocar(${l.id})">
+      <div class="puntaje ${claseP(l.puntaje ?? 0)}">${l.puntaje ?? '—'}</div>
+      <div><div class="lead-nombre">${esc(l.nombre)}</div>
+        <div class="lead-meta"><span>${esc(l.rubro_etiqueta || l.rubro || '')}</span><span class="chip ${color}">${diag}</span></div></div>
+      <div class="contactos" onclick="event.stopPropagation()">${l.whatsapp ? `<a class="boton-c wa" href="${esc(l.whatsapp)}" target="_blank" rel="noopener" title="Abrir WhatsApp">${ICONOS.wa}</a>` : ''}</div>
+    </div>`;
+  }).join('');
+}
+
+function marcarEnLista(id) {
+  elegido = id || null;
+  for (const f of document.querySelectorAll('#mLista .punto-fila')) {
+    const es = Number(f.dataset.id) === elegido;
+    f.classList.toggle('elegido', es);
+    if (es) f.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+}
+
+// From the list or from "ver en el mapa": fly to the business and open its card.
+function enfocar(id) {
+  const m = marcadores.get(id);
+  if (!m) return avisar('Ese negocio no está en el mapa con estos filtros');
+  const destino = m.getLatLng();
+  // On a phone the list is under the map: bring the map back into view.
+  if (window.matchMedia('(max-width: 860px)').matches) $('#mapaGrande').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (mapaGrande.getCenter().distanceTo(destino) < 1 && mapaGrande.getZoom() >= 17) return m.openPopup();
+  mapaGrande.flyTo(destino, Math.max(mapaGrande.getZoom(), 17), { duration: .6 });
+  mapaGrande.once('moveend', () => m.openPopup());
+}
+
+// The card's "ver en el mapa" in Prospectos: opens the Mapa page on that business.
+function verEnMapa(id) {
+  const l = leadsActuales.find(x => x.id === id);
+  if (!l) return;
+  irA = l;
+  location.hash = 'mapa';
+}
+
+$('#mCiudad').onchange = () => cargarPuntos().catch(alFallar);
+$('#mPuntaje').onchange = () => cargarPuntos().catch(alFallar);
+$('#mCelular').onchange = () => cargarPuntos().catch(alFallar);
 let busquedaTimer = null;
 $('#fBusca').oninput = () => { clearTimeout(busquedaTimer); busquedaTimer = setTimeout(alFiltrar, 300); };
 for (const id of ['#fRubro', '#fPuntaje', '#fCelular', '#fEstado', '#fDiagnostico', '#fVitalidad', '#fOrden']) {
@@ -871,7 +1172,42 @@ function haceCuanto(iso) {
   return `hace ${Math.round(s / 86400)} días`;
 }
 
+// The zone sweep on a map: done cells green, pending grey, the current one amber.
+let mapaBarrido = null;
+let capaBarrido = null;
+let zonaEncuadrada = null;
+function pintarZonaEnVivo(z, corriendo) {
+  // Only while it sweeps: at rest the Mapa page shows the whole city.
+  const ver = !!z && corriendo;
+  $('#mapaBarrido').hidden = $('#mapaBarridoPie').hidden = !ver;
+  if (!ver) { zonaEncuadrada = null; return; }
+  if (!mapaBarrido) {
+    mapaBarrido = nuevoMapa('mapaBarrido');
+    capaBarrido = L.layerGroup().addTo(mapaBarrido);
+  }
+  mapaBarrido.invalidateSize();
+  capaBarrido.clearLayers();
+  const celda = (c, color, opacidad) => L.rectangle(rectangulo(c), {
+    color, weight: 1, fillColor: color, fillOpacity: opacidad, interactive: false,
+  }).addTo(capaBarrido);
+  L.rectangle(rectangulo(z.caja), { color: colorVar('--acento'), weight: 2, fill: false, interactive: false }).addTo(capaBarrido);
+  for (const c of z.hechas) celda(c, colorVar('--acento'), .25);
+  for (const c of z.pendientes) celda(c, colorVar('--tenue'), .3);
+  if (z.actual) celda(z.actual, colorVar('--alerta'), .6).bringToFront();
+  // Framed once per sweep: re-framing on every poll would undo the owner's zoom.
+  if (zonaEncuadrada !== z.ciudad) {
+    mapaBarrido.fitBounds(rectangulo(z.caja), { padding: [10, 10] });
+    zonaEncuadrada = z.ciudad;
+  }
+  const hechas = z.hechas.length;
+  const total = hechas + z.pendientes.length;
+  $('#mapaBarridoPie').textContent = `${z.ciudad.split(',')[0]}: ${num(hechas)} de ${num(total)} zonas miradas en este barrido. `
+    + (z.actual ? 'En amarillo, la que se está buscando ahora; en' : 'En')
+    + ' verde, lo ya barrido; en gris, lo que falta. El mapa se actualiza solo.';
+}
+
 function pintarCorridaBarrido(c) {
+  pintarZonaEnVivo(c.zona_en_vivo, c.corriendo);
   const el = $('#barridoCorrida');
   if (c.corriendo) {
     el.innerHTML = `<div class="corrida"><div class="fila"><i class="punto on"></i><b>Barriendo…</b>
@@ -888,7 +1224,8 @@ function pintarCorridaBarrido(c) {
   const r = c.resultado;
   el.innerHTML = r ? `<div class="corrida"><b>${esc(r.titulo)}</b>
     <span class="chico tenue"> · ${esc(haceCuanto(c.termino_en))}</span>
-    ${r.detalle.map(x => `<div class="chico tenue">${esc(x)}</div>`).join('')}</div>` : '';
+    ${r.detalle.map(x => `<div class="chico tenue">${esc(x)}</div>`).join('')}
+    <div class="chico" style="margin-top:8px">Para ver los negocios nuevos andá a <a href="#prospectos">Prospectos</a> o a <a href="#mapa">Mapa</a> y elegí la ciudad.</div></div>` : '';
 }
 
 function pintarCiudades(d) {
@@ -897,7 +1234,7 @@ function pintarCiudades(d) {
   $('#listaCiudadesBarridas').innerHTML = d.ciudades.length ? d.ciudades.map((c, i) => {
     let estado, avance = null;
     if (c.ultimo_modo === 'zona' || c.zona.empezada) {
-      estado = c.zona.terminada ? 'Ciudad completa' : `Faltan ${num(c.zona.celdas_pendientes)} zonas por mirar`;
+      estado = c.zona.terminada ? 'Ciudad completa' : `Quedan ${num(c.zona.celdas_pendientes)} zonas por barrer`;
       avance = c.zona.terminada ? 100 : null;
     } else {
       estado = `${c.rubros_completos} de ${c.rubros_total} rubros completos`;
@@ -906,7 +1243,7 @@ function pintarCiudades(d) {
     const terminada = !c.pendientes;
     return `<div class="ciudad">
       <div class="fila" style="justify-content:space-between"><h3>${esc(c.ciudad.split(',')[0])}</h3>
-        <span class="chip ${terminada ? 'verde' : ''}">${terminada ? 'completa' : 'en curso'}</span></div>
+        <span class="chip ${terminada ? 'verde' : ''}">${terminada ? 'completa' : 'Faltan zonas por terminar'}</span></div>
       <div class="chico tenue" style="margin-top:4px">${num(c.leads)} negocios · ${c.ultima_corrida ? `último barrido ${esc(haceCuanto(c.ultima_corrida))}` : 'sin barrer'}</div>
       <div class="chico" style="margin-top:12px">${esc(estado)}</div>
       ${avance !== null ? `<div class="barra"><i style="width:${avance}%"></i></div>` : ''}
@@ -1142,6 +1479,7 @@ async function guardarTopes() {
 const CONFIG_VISTA = 'leadhunter.config-vista';
 
 async function abrirConfig() {
+  $('#cfgInicio').hidden = !!localStorage.getItem(CONFIG_VISTA);
   $('#config').hidden = false;
   try { pintarTopes(await api('/api/config/google')); } catch (e) { alFallar(e); }
   try { pintarPais(await api('/api/config/pais')); } catch (e) { alFallar(e); }
@@ -1167,9 +1505,12 @@ async function guardarPais() {
   } catch (e) { alFallar(e); }
 }
 
+// Closing it the first time takes the owner to where the work starts.
 function cerrarConfig() {
+  const primeraVez = !localStorage.getItem(CONFIG_VISTA);
   $('#config').hidden = true;
   localStorage.setItem(CONFIG_VISTA, '1');
+  if (primeraVez) location.hash = 'barrido';
 }
 
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#config').hidden) cerrarConfig(); });

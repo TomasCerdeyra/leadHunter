@@ -335,11 +335,11 @@ async def _barrer_por_zona(
             f"{resultado.nuevos} negocios nuevos."
         )
     else:
-        motivo = f" ({prospeccion.corte})" if prospeccion.corte else ""
+        motivo = f" {prospeccion.corte.rstrip('.')}." if prospeccion.corte else ""
         resultado.mensaje = (
             f"{objetivo.ciudad}: se usaron {resultado.requests} pedidos y entraron "
-            f"{resultado.nuevos} negocios nuevos{motivo}. Quedan {len(pendiente)} celdas "
-            "de la zona; se puede retomar cuando quieras."
+            f"{resultado.nuevos} negocios nuevos.{motivo} Quedan {len(pendiente)} zonas "
+            "por barrer; se puede retomar cuando quieras."
         )
     log.info(resultado.mensaje)
     return resultado

@@ -1,6 +1,6 @@
 [project]
 name = "leadhunter"
-version = "1.0.0"
+version = "1.1.0"
 description = "Encuentra negocios de una ciudad sin página web y arma una base de prospectos con sus contactos."
 license = "MIT"
 license-files = ["LICENSE"]

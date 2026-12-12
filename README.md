@@ -63,7 +63,7 @@ Abrí **http://127.0.0.1:8777** en el navegador. La primera vez crea las tablas 
 
 ### 1. Elegir cuántos pedidos a Google gastar
 
-La primera vez que abrís el panel aparece este cartel. Después lo abrís cuando quieras con el engranaje ⚙.
+La primera vez que abrís el panel aparece este cartel. Al cerrarlo con **Entendido** te lleva a Barrer, que es por donde se empieza. Después lo abrís cuando quieras con el engranaje ⚙.
 
 > **Importante:** Google da **1.000 pedidos gratis por mes**. Pasado eso, cada pedido se cobra en tu cuenta de Google.
 
@@ -83,6 +83,8 @@ En el mismo cartel podés elegir el **país donde buscás**. Es opcional: con «
 
 En **Barrer**, escribí el nombre completo de la ciudad (por ejemplo `San Pedro`) y apretá Enter. Te muestra los lugares con ese nombre, con su provincia y su país, para que elijas el correcto. Después poné cuántos pedidos a Google querés gastar y tocá **Barrer**. Funciona en cualquier país, sin configurar nada. Cuando termina, LeadHunter revisa solo la web de cada negocio nuevo.
 
+Mientras barre la zona entera, un mapa muestra la ciudad partida en zonas: en verde lo ya barrido, en gris lo que falta y en amarillo la que está buscando en ese momento. Cuando termina, el mapa se cierra y te dice dónde ver los negocios nuevos.
+
 Si los pedidos se terminan antes, la ciudad queda **en curso**: **Seguir** continúa desde donde quedó, sin volver a pagar lo ya buscado.
 
 ![Página para barrer una ciudad](docs/img/barrido.png)
@@ -95,7 +97,11 @@ Con **Solo con celular** quedan los que tienen un número al que se puede escrib
 
 ![Lista de prospectos en el panel](docs/img/prospectos.png)
 
-### 4. Ver qué rubros conviene
+### 4. Recorrer el mapa
+
+En **Mapa** elegís una ciudad y ves sus prospectos sobre el mapa, con el límite de la ciudad y, en gris, las zonas que todavía faltan barrer. El color de cada punto es su puntaje: verde 80 o más, amarillo de 60 a 79, gris menos de 60. La lista de la izquierda muestra solo los negocios que se ven en el mapa, de mejor a peor puntaje: si acercás el mapa a un barrio, la lista queda en ese barrio. Si tocás un negocio de la lista, el mapa va hasta él. Si tocás un punto, se abre su tarjeta con el teléfono, el WhatsApp y sus redes. En la ficha de Prospectos, **ver en el mapa** te lleva directo a ese negocio. El mapa es de OpenStreetMap y necesita internet.
+
+### 5. Ver qué rubros conviene
 
 **Análisis** muestra, por ciudad, qué rubros tienen más negocios sin página web. Al final está el estado del programa: la base, el agente y la revisión de webs.
 

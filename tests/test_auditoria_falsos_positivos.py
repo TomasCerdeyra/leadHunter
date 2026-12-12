@@ -89,6 +89,31 @@ async def test_una_pagina_casi_vacia_sin_javascript_sigue_siendo_deficiente(audi
     assert r.detalle["armada_con_js"] is False
 
 
+@respx.mock
+async def test_un_proximamente_en_el_footer_no_marca_la_web_como_en_construccion(
+    auditor: Auditor,
+):
+    """Una palabra suelta en el pie no convierte una web larga en un placeholder.
+
+    Caso real: un sitio de 3.105 palabras con el newsletter deshabilitado del
+    footer diciendo "próximamente". El auditor lo tomaba como "en construcción"
+    y lo mandaba a SIN_WEB.
+    """
+    relleno = " ".join(["contenido"] * 400)
+    html = (
+        f"<html>{CABEZA}<body><h1>Software Factory</h1>"
+        f"<p>{relleno}</p>"
+        "<footer><h4>Newsletter <span>próximamente</span></h4></footer>"
+        "</body></html>"
+    )
+    respx.get("https://software-factory-ejemplo.com/").mock(
+        return_value=httpx.Response(200, html=html)
+    )
+    r = await auditor.auditar("https://software-factory-ejemplo.com/", "011 15-3456-7890")
+    assert r.detalle["en_construccion"] is False
+    assert r.diagnostico is Diagnostico.WEB_OK
+
+
 # --- Bot checks -----------------------------------------------------------
 
 

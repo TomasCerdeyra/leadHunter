@@ -355,6 +355,19 @@ async def test_el_presupuesto_corta_y_retomar_sigue_sin_pagar_dos_veces(base):
 
 @pytest.mark.asyncio
 @respx.mock
+async def test_un_barrido_cortado_dice_cuantas_zonas_faltan_sin_parentesis_dobles(base):
+    """S11.8: the parts are called zonas; the cut reason reads as a sentence."""
+    respx.post(ENDPOINT_CERCANOS).mock(side_effect=_uno_por_celda)
+
+    r = await barrido.barrer_ciudad("Pueblo", 5, modo="zona")
+
+    assert f"Quedan {len(CELDAS) - 5} zonas por barrer" in r.mensaje
+    assert "celda" not in r.mensaje and "requests" not in r.mensaje
+    assert "((" not in r.mensaje and "))" not in r.mensaje and ".)" not in r.mensaje
+
+
+@pytest.mark.asyncio
+@respx.mock
 async def test_el_barrido_por_rubro_sigue_usando_text_search(base):
     texto = respx.post(ENDPOINT).mock(return_value=httpx.Response(200, json={"places": []}))
     cercanos = respx.post(ENDPOINT_CERCANOS).mock(side_effect=_uno_por_celda)

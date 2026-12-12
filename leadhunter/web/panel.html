@@ -48,7 +48,7 @@
   .marca { font-weight: 800; font-size: 18px; letter-spacing: -.02em; display: flex; gap: 8px; align-items: center; }
   .marca i { width: 26px; height: 26px; border-radius: 8px; background: var(--acento); display: grid;
              place-items: center; font-style: normal; color: #052e1f; font-size: 15px; }
-  nav { display: flex; gap: 4px; flex: 1; }
+  nav { display: flex; gap: 4px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
   nav a { color: var(--tenue); padding: 8px 14px; border-radius: 10px; font-weight: 600; }
   nav a:hover { color: var(--texto); background: var(--panel2); text-decoration: none; }
   nav a.activa { color: var(--texto); background: var(--panel2); }
@@ -158,6 +158,8 @@
   .muestra { display: inline-block; width: 11px; height: 11px; margin-right: 6px; vertical-align: -1px; }
   .muestra.borde { border: 2px solid var(--acento); }
   .muestra.gris { background: var(--tenue); opacity: .6; }
+  .muestra.redonda { border-radius: 50%; }
+  .colores-puntaje { font-size: 12px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
   .mapa-lista { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
   .punto-fila { display: grid; grid-template-columns: 38px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px;
                 background: var(--panel); border: 1px solid var(--borde); border-radius: 10px; cursor: pointer; }
@@ -265,7 +267,7 @@
     .ciudades { grid-template-columns: 1fr; }
     .kpi b { font-size: 26px; }
     .marca span { display: none; }
-    nav a { padding: 8px 10px; }
+    nav a { padding: 8px 8px; white-space: nowrap; }
     .estado span { display: none; }
     main { padding: 20px 14px 48px; }
     .kpis { grid-template-columns: 1fr 1fr; }
@@ -277,8 +279,14 @@
     .barra-rubro .pct { text-align: left; }
     .mapa-pagina { grid-template-columns: 1fr; height: auto; }
     .mapa-pagina .mapa { height: 55vh; order: -1; }
-    .mapa-lista { max-height: none; overflow: visible; }
+    .mapa-lista { max-height: 60vh; overflow-y: auto; }
+    #mapaGrande { scroll-margin-top: 76px; }
     .punto-fila .contactos, .tarjeta-mapa .contactos { grid-column: auto; }
+  }
+  @media (max-width: 430px) {
+    .barra-sup { gap: 4px; padding: 0 8px; }
+    nav { gap: 0; }
+    nav a { padding: 6px 6px; font-size: 13.5px; }
   }
 </style>
 <script>
@@ -382,6 +390,11 @@
           <label class="interruptor"><input type="checkbox" id="mCelular"> Solo con celular</label>
         </div>
         <div class="tenue chico" id="mCuenta"></div>
+        <div class="colores-puntaje tenue">
+          <span><span class="muestra redonda" style="background:var(--acento)"></span>80 o más</span>
+          <span><span class="muestra redonda" style="background:var(--alerta)"></span>60 a 79</span>
+          <span><span class="muestra redonda" style="background:var(--tenue)"></span>menos de 60</span>
+        </div>
         <div class="leyenda-zona tenue" id="mZona"></div>
         <div class="mapa-lista" id="mLista"></div>
       </aside>
@@ -496,6 +509,7 @@
   <div class="cartel" role="dialog" aria-modal="true" aria-labelledby="configTitulo">
     <button class="cerrar" onclick="cerrarConfig()" aria-label="Cerrar">×</button>
     <h2 id="configTitulo" style="margin-top:0">Pedidos a Google</h2>
+    <p id="cfgInicio" hidden><b>Para empezar</b>, andá a Barrer y escribí tu ciudad. Antes, mirá cuánto se puede gastar:</p>
     <div class="importante">
       <b>⚠ <span>Importante</span></b>
       <p>Google da <b>1.000 pedidos gratis por mes</b>. Pasado eso, cada pedido se cobra en tu cuenta de Google.</p>
@@ -519,8 +533,9 @@
     <select id="cfgPais" onchange="guardarPais()" aria-label="País donde buscás">
       <option value="">Todos los países</option>
     </select>
-    <p class="tenue chico" style="margin-bottom:0">Con un país, las ciudades se buscan solo ahí y las opciones aparecen
+    <p class="tenue chico">Con un país, las ciudades se buscan solo ahí y las opciones aparecen
       más rápido. Con «Todos los países» te mostramos las de cada país y elegís.</p>
+    <button class="primario" onclick="cerrarConfig()" style="width:100%">Entendido</button>
   </div>
 </div>
 
@@ -754,7 +769,7 @@ function botonesContacto(l) {
 function ficha(l) {
   const mapa = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.nombre} ${l.direccion || ''} ${l.ciudad || ''}`)}`;
   const google = `<a href="${mapa}" target="_blank" rel="noopener">${l.direccion ? 'abrir en Google Maps' : 'buscar en Google Maps'}</a>`;
-  const propio = l.lat != null ? `<a href="#" onclick="verEnMapa(${l.id}); return false">ver en el mapa</a> · ` : '';
+  const propio = l.lat != null && l.estado === 'AUDITADO' ? `<a href="#" onclick="verEnMapa(${l.id}); return false">ver en el mapa</a> · ` : '';
   const items = [
     ['Dirección', `${l.direccion ? `${esc(l.direccion)} · ` : ''}${propio}${google}`],
     ['Teléfono', l.telefono ? `${esc(telefonoLegible(l.telefono))}${l.ambiguo ? ' <span class="chip">puede ser fijo</span>' : ''}` : '—'],
@@ -900,7 +915,7 @@ async function cargarCiudadesMapa() {
   if (ciudadesCargadas) return;
   const d = await api('/api/facetas');
   $('#mCiudad').innerHTML = d.ciudades
-    .map(c => `<option value="${esc(c.valor)}">${esc(c.valor.split(',')[0])} (${num(c.n)})</option>`).join('');
+    .map(c => `<option value="${esc(c.valor)}">${esc(c.valor.split(',')[0])}</option>`).join('');
   const guardada = localStorage.getItem('mapaCiudad');
   if (d.ciudades.some(c => c.valor === guardada)) $('#mCiudad').value = guardada;
   ciudadesCargadas = true;
@@ -935,13 +950,16 @@ function leyendaZona(z) {
   const filas = [];
   if (z.caja) {
     const fin = z.modo === 'zona' && !faltan ? ': barrida entera' : '';
-    filas.push(`<span><span class="muestra borde"></span>Zona de la ciudad${fin}</span>`);
+    filas.push(`<span><span class="muestra borde"></span>Límite de la ciudad${fin}</span>`);
   }
   if (faltan) {
-    filas.push(`<span><span class="muestra gris"></span>${num(faltan)} ${faltan === 1 ? 'parte que falta barrer' : 'partes que faltan barrer'}: seguí desde Barrer</span>`);
+    filas.push(`<span><span class="muestra gris"></span>${num(faltan)} ${faltan === 1 ? 'zona que falta barrer' : 'zonas que faltan barrer'}: seguí desde Barrer</span>`);
   }
   return filas.join('');
 }
+
+// Each load gets a number: a late reply for an older choice is dropped.
+let pedidoMapa = 0;
 
 async function cargarPuntos() {
   const ciudad = $('#mCiudad').value;
@@ -953,8 +971,21 @@ async function cargarPuntos() {
   const p = new URLSearchParams({ ciudad, estado: 'AUDITADO' });
   if ($('#mPuntaje').value) p.set('puntaje_minimo', $('#mPuntaje').value);
   if ($('#mCelular').checked) p.set('contacto', 'celular');
+  const n = ++pedidoMapa;
   $('#mCuenta').textContent = 'Cargando…';
-  const d = await api(`/api/mapa?${p}`);
+  let d;
+  try {
+    d = await api(`/api/mapa?${p}`);
+  } catch (e) {
+    if (n !== pedidoMapa) return;
+    puntos = [];
+    capaGrande.clearLayers();
+    marcadores = new Map();
+    $('#mLista').innerHTML = $('#mZona').innerHTML = '';
+    $('#mCuenta').innerHTML = 'No se pudo cargar el mapa. <a href="#" onclick="cargarPuntos().catch(alFallar); return false">Reintentar</a>';
+    return;
+  }
+  if (n !== pedidoMapa) return;
   puntos = d.leads;
   capaGrande.clearLayers();
   marcadores = new Map();
@@ -982,7 +1013,7 @@ function pintarListaMapa() {
   const visibles = puntos.filter(l => vista.contains([l.lat, l.lon]));
   const fuera = puntos.length - visibles.length;
   $('#mCuenta').textContent = !puntos.length ? 'Ningún negocio con esos filtros.'
-    : `${num(visibles.length)} en el mapa` + (fuera ? ` · ${num(fuera)} fuera de la vista` : '')
+    : `${num(visibles.length)} prospectos en el mapa` + (fuera ? ` · ${num(fuera)} fuera de la vista` : '')
       + (visibles.length > TOPE_LISTA ? ` · acercá el mapa para ver todos` : '');
   $('#mLista').innerHTML = visibles.slice(0, TOPE_LISTA).map(l => {
     const [diag, color] = DIAGNOSTICOS[l.diagnostico] || ['Sin revisar', ''];
@@ -1146,9 +1177,10 @@ let mapaBarrido = null;
 let capaBarrido = null;
 let zonaEncuadrada = null;
 function pintarZonaEnVivo(z, corriendo) {
-  const ver = !!z;
+  // Only while it sweeps: at rest the Mapa page shows the whole city.
+  const ver = !!z && corriendo;
   $('#mapaBarrido').hidden = $('#mapaBarridoPie').hidden = !ver;
-  if (!ver) return;
+  if (!ver) { zonaEncuadrada = null; return; }
   if (!mapaBarrido) {
     mapaBarrido = nuevoMapa('mapaBarrido');
     capaBarrido = L.layerGroup().addTo(mapaBarrido);
@@ -1169,9 +1201,9 @@ function pintarZonaEnVivo(z, corriendo) {
   }
   const hechas = z.hechas.length;
   const total = hechas + z.pendientes.length;
-  $('#mapaBarridoPie').textContent = `${z.ciudad}: ${num(hechas)} de ${num(total)} celdas miradas. `
-    + (corriendo && z.actual ? 'En amarillo, la que se está buscando ahora; ' : '')
-    + 'en verde lo ya barrido, en gris lo que falta.';
+  $('#mapaBarridoPie').textContent = `${z.ciudad.split(',')[0]}: ${num(hechas)} de ${num(total)} zonas miradas en este barrido. `
+    + (z.actual ? 'En amarillo, la que se está buscando ahora; en' : 'En')
+    + ' verde, lo ya barrido; en gris, lo que falta. El mapa se actualiza solo.';
 }
 
 function pintarCorridaBarrido(c) {
@@ -1192,7 +1224,8 @@ function pintarCorridaBarrido(c) {
   const r = c.resultado;
   el.innerHTML = r ? `<div class="corrida"><b>${esc(r.titulo)}</b>
     <span class="chico tenue"> · ${esc(haceCuanto(c.termino_en))}</span>
-    ${r.detalle.map(x => `<div class="chico tenue">${esc(x)}</div>`).join('')}</div>` : '';
+    ${r.detalle.map(x => `<div class="chico tenue">${esc(x)}</div>`).join('')}
+    <div class="chico" style="margin-top:8px">Para ver los negocios nuevos andá a <a href="#prospectos">Prospectos</a> o a <a href="#mapa">Mapa</a> y elegí la ciudad.</div></div>` : '';
 }
 
 function pintarCiudades(d) {
@@ -1201,7 +1234,7 @@ function pintarCiudades(d) {
   $('#listaCiudadesBarridas').innerHTML = d.ciudades.length ? d.ciudades.map((c, i) => {
     let estado, avance = null;
     if (c.ultimo_modo === 'zona' || c.zona.empezada) {
-      estado = c.zona.terminada ? 'Ciudad completa' : `Faltan ${num(c.zona.celdas_pendientes)} zonas por mirar`;
+      estado = c.zona.terminada ? 'Ciudad completa' : `Quedan ${num(c.zona.celdas_pendientes)} zonas por barrer`;
       avance = c.zona.terminada ? 100 : null;
     } else {
       estado = `${c.rubros_completos} de ${c.rubros_total} rubros completos`;
@@ -1210,7 +1243,7 @@ function pintarCiudades(d) {
     const terminada = !c.pendientes;
     return `<div class="ciudad">
       <div class="fila" style="justify-content:space-between"><h3>${esc(c.ciudad.split(',')[0])}</h3>
-        <span class="chip ${terminada ? 'verde' : ''}">${terminada ? 'completa' : 'en curso'}</span></div>
+        <span class="chip ${terminada ? 'verde' : ''}">${terminada ? 'completa' : 'Faltan zonas por terminar'}</span></div>
       <div class="chico tenue" style="margin-top:4px">${num(c.leads)} negocios · ${c.ultima_corrida ? `último barrido ${esc(haceCuanto(c.ultima_corrida))}` : 'sin barrer'}</div>
       <div class="chico" style="margin-top:12px">${esc(estado)}</div>
       ${avance !== null ? `<div class="barra"><i style="width:${avance}%"></i></div>` : ''}
@@ -1446,6 +1479,7 @@ async function guardarTopes() {
 const CONFIG_VISTA = 'leadhunter.config-vista';
 
 async function abrirConfig() {
+  $('#cfgInicio').hidden = !!localStorage.getItem(CONFIG_VISTA);
   $('#config').hidden = false;
   try { pintarTopes(await api('/api/config/google')); } catch (e) { alFallar(e); }
   try { pintarPais(await api('/api/config/pais')); } catch (e) { alFallar(e); }
@@ -1471,9 +1505,12 @@ async function guardarPais() {
   } catch (e) { alFallar(e); }
 }
 
+// Closing it the first time takes the owner to where the work starts.
 function cerrarConfig() {
+  const primeraVez = !localStorage.getItem(CONFIG_VISTA);
   $('#config').hidden = true;
   localStorage.setItem(CONFIG_VISTA, '1');
+  if (primeraVez) location.hash = 'barrido';
 }
 
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#config').hidden) cerrarConfig(); });

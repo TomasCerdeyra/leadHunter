@@ -180,3 +180,31 @@ def test_el_mapa_explica_que_significan_el_recuadro_y_los_cuadros_grises(cliente
 
     assert 'id="mZona"' in mapa.group(1)
     assert "faltan barrer" in html and "barrida entera" in html
+    # S11.8: the parts are "zonas"; the outline is the city's limit.
+    assert "Límite de la ciudad" in html and "Zona de la ciudad" not in html
+    assert "partes que faltan" not in html and "celdas miradas" not in html
+    # S11.6: the dot colours are explained.
+    assert "80 o más" in html and "60 a 79" in html and "menos de 60" in html
+
+
+def test_cada_numero_dice_que_cuenta_y_la_ciudad_sin_terminar_lo_dice(cliente):
+    """S11.7 and S11.8."""
+    html = cliente.get("/").text
+
+    assert "prospectos en el mapa" in html
+    assert "Faltan zonas por terminar" in html and "'en curso'" not in html
+
+
+def test_ver_en_el_mapa_solo_en_prospectos(cliente):
+    """S11.3: the map only shows prospects, so only they get the link."""
+    html = cliente.get("/").text
+
+    assert "l.lat != null && l.estado === 'AUDITADO'" in html
+
+
+def test_la_primera_ventana_dice_por_donde_empezar_y_lleva_a_barrer(cliente):
+    """S11.9."""
+    html = cliente.get("/").text
+
+    assert "Para empezar" in html and "Entendido" in html
+    assert "location.hash = 'barrido'" in html

@@ -138,7 +138,7 @@ class ControlDeCuota:
         """Devuelve el consumo de hoy, o levanta `CuotaAgotada`."""
         if self.limite_corrida is not None and self.requests_hechas >= self.limite_corrida:
             raise CuotaAgotada(
-                f"Alcanzado el tope de esta corrida ({self.limite_corrida} requests)."
+                f"Alcanzado el tope de esta corrida ({self.limite_corrida} pedidos)."
             )
         with sesion() as s:
             usados = consumo_hoy(s, self.proveedor)

@@ -1,6 +1,10 @@
 # LeadHunter
 
 [![tests](https://github.com/TomasCerdeyra/leadhunter/actions/workflows/tests.yml/badge.svg)](https://github.com/TomasCerdeyra/leadhunter/actions/workflows/tests.yml)
+[![versión](https://img.shields.io/github/v/release/TomasCerdeyra/leadHunter?label=versi%C3%B3n)](https://github.com/TomasCerdeyra/leadHunter/releases/latest)
+
+> [!NOTE]
+> **Nueva versión v1.1.0:** mapa de prospectos y barrido en vivo. [Mirá las novedades](https://github.com/TomasCerdeyra/leadHunter/releases/tag/v1.1.0).
 
 <sub>**EN:** finds local businesses with no website through Google Places, checks their sites and ranks them as sales leads. Docs in Spanish.</sub>
 
@@ -15,7 +19,7 @@ flowchart LR
     C --> D["📋 Base de prospectos<br/>con teléfono, email y puntaje"]
 ```
 
-![Elegir la ciudad y ver los prospectos en el panel](docs/img/demo.gif)
+![Ver los prospectos y recorrerlos en el mapa](docs/img/demo.gif)
 
 <sub>Las capturas usan negocios inventados.</sub>
 
@@ -100,6 +104,8 @@ Con **Solo con celular** quedan los que tienen un número al que se puede escrib
 ### 4. Recorrer el mapa
 
 En **Mapa** elegís una ciudad y ves sus prospectos sobre el mapa, con el límite de la ciudad y, en gris, las zonas que todavía faltan barrer. El color de cada punto es su puntaje: verde 80 o más, amarillo de 60 a 79, gris menos de 60. La lista de la izquierda muestra solo los negocios que se ven en el mapa, de mejor a peor puntaje: si acercás el mapa a un barrio, la lista queda en ese barrio. Si tocás un negocio de la lista, el mapa va hasta él. Si tocás un punto, se abre su tarjeta con el teléfono, el WhatsApp y sus redes. En la ficha de Prospectos, **ver en el mapa** te lleva directo a ese negocio. El mapa es de OpenStreetMap y necesita internet.
+
+![Mapa de una ciudad con las zonas que faltan barrer](docs/img/mapa.png)
 
 ### 5. Ver qué rubros conviene
 

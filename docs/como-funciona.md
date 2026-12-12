@@ -115,7 +115,7 @@ flowchart LR
     U["Vos, desde el panel"] -- "Barrer" --> G["Google<br/>(gasta pedidos)"]
     G --> BD[("Base de datos")]
     S["Proceso de fondo"] -- "revisa webs<br/>(gratis)" --> BD
-    BD --> P["Panel: lista,<br/>filtros y fichas"]
+    BD --> P["Panel: lista, filtros,<br/>fichas y mapa"]
 ```
 
 **Los frenos:**

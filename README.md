@@ -134,6 +134,8 @@ Las pruebas corren en Linux, Windows y Mac en cada subida. Cómo funciona por de
 
 Los pull requests van a la rama **`develop`**, no a `main`: ahí se juntan los cambios y se prueban. `main` es la versión estable, la que baja quien instala el programa, y recibe lo de `develop` cuando está probado.
 
+Si querés sumar algo, leé **[cómo contribuir](CONTRIBUTING.md)**: cómo probar los cambios, cómo escribir los commits y cómo mandar un pull request.
+
 ## Documentación
 
 | Guía | Qué tiene |
